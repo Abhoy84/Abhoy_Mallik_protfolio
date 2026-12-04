@@ -1,0 +1,343 @@
+/* =========================================================
+   cinematic.css: the black landing hero at the top of the page
+   and the states of its intro ("!" -> PORTFOLIO -> zoom-out).
+   Markup: <section class="cine"> in index.html.
+   Motion: js/cinematic.js (GSAP). Particles: js/cine-particles.js (WebGL).
+   Without JavaScript the hero simply shows in its final state.
+   ========================================================= */
+
+/* Display font (SIL Open Font License, see assets/fonts/OFL.txt) */
+@font-face {
+  font-family: "Montserrat";
+  src: url("../assets/fonts/montserrat-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer sections {
+
+  /* ---------------- Hero shell ---------------- */
+  .cine {
+    --cine-pad: clamp(1.25rem, 3.6vw, 3.75rem);
+    --cine-fade: clamp(4.5rem, 15vh, 10rem);          /* black -> page fade below the fold */
+    --cine-size: clamp(2.3rem, min(13.9vw, 46vh), 26rem); /* the PORTFOLIO word */
+    --cine-dim: rgb(255 255 255 / .62);
+    --cine-ease: cubic-bezier(.16, 1, .3, 1);
+    position: relative;
+    /* cancels the body's top padding: the hero is full-bleed and always black */
+    margin-block-start: calc(-1 * (var(--sysbar-h) + .6rem));
+    padding-block-end: var(--cine-fade);
+    overflow: hidden;
+    overflow: clip;
+    background: linear-gradient(#000 calc(100% - var(--cine-fade)), transparent);
+    color: #f1f2f4;
+    color-scheme: dark;
+    font-family: "Montserrat", var(--font-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cine :focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
+
+  .cine__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    /* viewport width (not 100%), so nothing moves when the page scrollbar appears after the intro */
+    width: 100vw;
+    height: 100vh;
+    height: 100svh;
+    min-height: 20rem;
+  }
+
+  /* Soft light behind the word */
+  .cine__glow {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: min(135vw, 170vh);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, rgb(255 255 255 / .17), rgb(188 204 236 / .075) 34%, rgb(120 140 190 / .03) 62%, transparent);
+    opacity: .8;
+    pointer-events: none;
+  }
+
+  /* WebGL particles */
+  .cine__fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* ---------------- Metallic type ---------------- */
+  .cine__lockup { position: relative; z-index: 2; }
+
+  .cine__title {
+    font-size: var(--cine-size);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.025em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .cine__word { display: block; }
+
+  /* Brushed silver: bright top light, a dark horizon band, a soft lower reflection */
+  .cine__ch, .cine__bang {
+    display: inline-block;
+    color: #e4e6ea; /* plain silver where text clipping is not supported */
+    filter: blur(var(--cine-blur, 0px)) drop-shadow(0 .012em 0 #5d626b) drop-shadow(0 .03em .05em rgb(0 0 0 / .85));
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .cine__ch, .cine__bang {
+      background-image:
+        linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .92) 50%, transparent 58%),
+        linear-gradient(180deg, #ffffff 0%, #f3f4f6 26%, #c5c9d0 47%, #7f848d 58%, #b9bdc4 70%, #e9ebee 88%, #a9adb5 100%);
+      /* the first layer is one word-wide light band shared by all letters (--ww and --lx come from js/cinematic.js) */
+      background-size: var(--ww, 0px) 100%, 100% 100%;
+      background-position: calc(var(--sheen, -1) * var(--ww, 0px) - var(--lx, 0px)) 0, 0 0;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+  }
+
+  .cine__bang {
+    display: none;
+    position: absolute;
+    left: 50%; top: 50%;
+    z-index: 2;
+    translate: -50% -50%;
+    font-size: min(46vh, 38vw);
+    font-weight: 900;
+    line-height: 1;
+    filter: blur(var(--cine-blur, 0px)) drop-shadow(0 0 .07em rgb(255 255 255 / .55)) drop-shadow(0 0 .3em rgb(190 210 255 / .3));
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Designation + contact button, hung under the word without moving it off centre */
+  .cine__meta {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .9rem 1.25rem;
+    padding: clamp(.35rem, 1.3vw, 1.4rem) calc(var(--cine-size) * .055) 0;
+  }
+  .cine__role {
+    display: grid;
+    gap: .55em;
+    font-size: clamp(.7rem, .52rem + .72vw, 1.05rem);
+    font-weight: 600;
+    letter-spacing: .32em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .cine__role span { font-size: .78em; font-weight: 400; letter-spacing: .2em; color: var(--cine-dim); }
+
+  .cine__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: .7em;
+    padding: .85em 1.45em .85em 1.7em;
+    border: 1px solid rgb(255 255 255 / .42);
+    border-radius: 999px;
+    background: rgb(255 255 255 / .04);
+    color: #fff;
+    font-size: clamp(.68rem, .52rem + .56vw, .9rem);
+    font-weight: 600;
+    letter-spacing: .24em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color .45s var(--cine-ease), color .45s var(--cine-ease), border-color .45s var(--cine-ease);
+  }
+  .cine__cta svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--cine-ease); }
+  .cine__cta:hover, .cine__cta:focus-visible { background: #fff; border-color: #fff; color: #000; }
+  .cine__cta:hover svg, .cine__cta:focus-visible svg { transform: translateX(.3em); }
+
+  /* ---------------- Navigation ---------------- */
+  .cine__nav {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: max(1.15rem, env(safe-area-inset-top)) max(var(--cine-pad), env(safe-area-inset-right)) 1rem max(var(--cine-pad), env(safe-area-inset-left));
+  }
+  .cine__brand {
+    color: #fff;
+    font-size: .92rem;
+    font-weight: 800;
+    letter-spacing: .24em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .cine__brand b { font-weight: 300; color: var(--cine-dim); transition: color .35s var(--cine-ease); }
+  .cine__brand:hover b { color: #fff; }
+
+  .cine__links { display: flex; align-items: center; gap: clamp(1.1rem, 2.5vw, 2.7rem); }
+  .cine__links a {
+    position: relative;
+    display: block;
+    padding: .55rem 0;
+    color: rgb(255 255 255 / .66);
+    font-size: .74rem;
+    font-weight: 500;
+    letter-spacing: .2em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color .35s var(--cine-ease);
+  }
+  .cine__links a::after {
+    content: "";
+    position: absolute;
+    left: 0; right: .2em; bottom: .2rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    transition: transform .45s var(--cine-ease);
+  }
+  .cine__links a:hover, .cine__links a:focus-visible { color: #fff; }
+  .cine__links a:hover::after, .cine__links a:focus-visible::after { transform: scaleX(1); transform-origin: 0 50%; }
+
+  .cine__toggle { display: none; }
+
+  @media (max-width: 760px) {
+    /* without JavaScript the links simply wrap under the name */
+    .cine__nav { flex-wrap: wrap; row-gap: .2rem; }
+    .cine__links { flex-wrap: wrap; gap: 0 1.1rem; }
+  }
+
+  /* Phones and narrow windows (with JavaScript): the six links move into a full-screen menu */
+  @media (max-width: 760px) {
+    .js .cine__nav { flex-wrap: nowrap; }
+    .js .cine__toggle {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 2.75rem; height: 2.75rem;
+      margin-inline-end: -.65rem;
+      color: #fff;
+    }
+    .js .cine__toggle i, .js .cine__toggle i::before {
+      display: block;
+      width: 1.5rem; height: 1.5px;
+      background: currentColor;
+      transition: transform .45s var(--cine-ease);
+    }
+    .js .cine__toggle i { transform: translateY(-.22rem); }
+    .js .cine__toggle i::before { content: ""; transform: translateY(.44rem); }
+    .js .cine__nav[data-open] .cine__toggle i { transform: rotate(45deg); }
+    .js .cine__nav[data-open] .cine__toggle i::before { transform: rotate(-90deg); }
+
+    .js .cine__links {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: .35rem;
+      background: rgb(0 0 0 / .94);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .4s var(--cine-ease), visibility .4s;
+    }
+    .js .cine__links a { padding: .85rem 1rem; font-size: 1.2rem; letter-spacing: .3em; }
+    .js .cine__links a::after { display: none; }
+    .js .cine__nav[data-open] .cine__links { opacity: 1; visibility: visible; }
+    .js .cine__brand { position: relative; z-index: 2; }
+  }
+  /* While the menu is open it sits above everything and the page does not scroll */
+  html[data-cine-menu] { overflow: hidden; }
+  html[data-cine-menu] .cine { z-index: 200; }
+
+  /* ---------------- Scroll cue + skip ---------------- */
+  .cine__scroll {
+    position: absolute;
+    left: 50%;
+    bottom: max(1.1rem, env(safe-area-inset-bottom));
+    z-index: 2;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: .65rem;
+    padding: .5rem .75rem 0;
+    color: var(--cine-dim);
+    font-size: .62rem;
+    font-weight: 500;
+    letter-spacing: .34em;
+    text-decoration: none;
+    text-indent: .34em;
+    text-transform: uppercase;
+    transition: color .35s var(--cine-ease);
+  }
+  .cine__scroll:hover { color: #fff; }
+  .cine__scroll i {
+    width: 1px; height: 2.4rem;
+    background: linear-gradient(currentColor, transparent);
+    transform-origin: 50% 0;
+    animation: cine-scroll 2.6s var(--cine-ease) infinite;
+  }
+  @keyframes cine-scroll {
+    0% { transform: scaleY(0); opacity: 0; }
+    25% { opacity: 1; }
+    60% { transform: scaleY(1); opacity: 1; }
+    100% { transform: scaleY(1); opacity: 0; }
+  }
+  @media (max-height: 540px) { .cine__scroll { display: none; } }
+
+  .cine__skip {
+    display: none;
+    position: absolute;
+    right: max(var(--cine-pad), env(safe-area-inset-right));
+    bottom: max(1.2rem, env(safe-area-inset-bottom));
+    z-index: 4;
+    padding: .6rem .25rem;
+    color: var(--cine-dim);
+    font-size: .64rem;
+    font-weight: 500;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    transition: color .3s;
+  }
+  .cine__skip:hover { color: #fff; }
+
+  /* ---------------- Intro states (data-intro is set in <head>, before first paint) ---------------- */
+  html[data-intro="play"] { overflow: hidden; }
+  html[data-intro="play"] .cine { z-index: 100; }
+  html[data-intro="play"] :is(.cine__nav, .cine__meta, .cine__scroll) { opacity: 0; visibility: hidden; }
+  html[data-intro="play"] :is(.cine__ch, .cine__glow) { opacity: 0; }
+  html[data-intro="play"] .cine__bang { display: block; opacity: 0; }
+  html[data-intro="play"] .cine__skip { display: block; opacity: 0; }
+
+  /* ---------------- Platform chrome steps aside while the black hero fills the screen ---------------- */
+  .sysbar, .dock, .home-indicator { transition: opacity .45s ease, visibility .45s; }
+  .island { transition: width .5s var(--ease-spring), height .5s var(--ease-spring), border-radius .5s var(--ease-spring), opacity .45s ease, visibility .45s; }
+  .fab { transition: transform .2s var(--ease-out), opacity .45s ease, visibility .45s; }
+  html[data-cine-top] :is(.sysbar, .island, .dock, .home-indicator, .fab) { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (forced-colors: active) {
+    .cine__ch, .cine__bang { background: none; -webkit-text-fill-color: currentColor; color: CanvasText; filter: none; }
+  }
+}
+
+/* Recruiter mode and print have no landing hero */
+@layer recruiter {
+  :root:is([data-recruiter], :has(#recruiter:checked)) .cine { display: none; }
+  @media print { .cine { display: none !important; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine__scroll i { animation: none; }
+}
