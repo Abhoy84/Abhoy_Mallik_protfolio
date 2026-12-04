@@ -64,9 +64,12 @@
     (function () {
       var d = document.documentElement, w = window, h = location.hash, top = !h || h === '#' || h === '#home', nav, q, l;
       if (d.hasAttribute('data-recruiter')) return; // recruiter mode has no landing hero
-      l = document.createElement('link'); // the display font is only needed when the hero shows
+      l = document.createElement('link'); // the display font and the portrait are only needed when the hero shows
       l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
-      l.href = 'assets/fonts/montserrat-latin-wght-normal.woff2';
+      l.href = 'assets/fonts/inter-latin-wght-normal.woff2';
+      document.head.appendChild(l);
+      l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'image'; l.href = 'assets/img/portrait.jpg';
       document.head.appendChild(l);
       try { nav = performance.getEntriesByType('navigation')[0].type; } catch (e) { }
       try { q = new URLSearchParams(location.search).get('intro'); } catch (e) { }
@@ -88,13 +91,13 @@
   <link rel="stylesheet" href="css/platforms.css?v=4">
   <link rel="stylesheet" href="css/sections.css?v=4">
   <link rel="stylesheet" href="css/recruiter.css?v=4">
-  <link rel="stylesheet" href="css/cinematic.css?v=4">
+  <link rel="stylesheet" href="css/cinematic.css?v=5">
 
   <script src="js/vendor/gsap.min.js?v=3.15.1" defer></script>
-  <script src="js/cine-particles.js?v=4" defer></script>
-  <script src="js/cinematic.js?v=4" defer></script>
+  <script src="js/cine-particles.js?v=5" defer></script>
+  <script src="js/cinematic.js?v=5" defer></script>
   <script src="js/platform-switch.js?v=4" defer></script>
-  <script src="js/hot-reload.js?v=4" defer></script>
+  <script src="js/hot-reload.js?v=5" defer></script>
   <script src="js/main.js?v=4" defer></script>
 </head>
 
@@ -178,25 +181,22 @@
     <symbol id="i-close" viewBox="0 0 24 24">
       <path d="M6 6l12 12M18 6L6 18" />
     </symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24">
-      <path d="M4 12h15M13 6l6 6-6 6" />
-    </symbol>
   </svg>
 
   <!-- ============ Cinematic landing hero + intro (css/cinematic.css, js/cinematic.js) ============ -->
   <section class="cine" id="home" aria-label="Welcome">
     <div class="cine__stage">
       <div class="cine__glow" aria-hidden="true"></div>
+      <!-- particles: they burst out of the word, then gather into a portrait made from assets/img/portrait.jpg -->
       <canvas class="cine__fx" aria-hidden="true"></canvas>
-      <span class="cine__bang" aria-hidden="true">!</span>
 
       <nav class="cine__nav" aria-label="Main">
-        <a class="cine__brand" href="#home">Abhoy <b>Mallik</b></a>
+        <a class="cine__brand" href="#home">Abhoy Mallik</a>
         <button class="cine__toggle" type="button" aria-expanded="false" aria-controls="cine-links">
           <span class="sr-only">Menu</span><i aria-hidden="true"></i>
         </button>
         <ul class="cine__links" id="cine-links" role="list">
-          <li><a href="#home">Home</a></li>
+          <li><a href="#home" aria-current="page">Home</a></li>
           <li><a href="#top">About</a></li>
           <li><a href="#deploy">Service</a></li>
           <li><a href="#projects">Project</a></li>
@@ -212,16 +212,24 @@
               class="cine__ch">O</span><span class="cine__ch">R</span><span class="cine__ch">T</span><span
               class="cine__ch">F</span><span class="cine__ch">O</span><span class="cine__ch">L</span><span
               class="cine__ch">I</span><span class="cine__ch">O</span></span>
+          <!-- intro only: the "!" and the name it turns into -->
+          <span class="cine__intro" aria-hidden="true"><span class="cine__name"><span
+                class="cine__nch">A</span><span class="cine__nch">B</span><span class="cine__nch">H</span><span
+                class="cine__nch">O</span><span class="cine__nch">Y</span></span><span class="cine__bang"><span
+                class="cine__bar">!</span><span class="cine__dot">!</span></span></span>
         </p>
         <div class="cine__meta">
-          <p class="cine__role">Flutter Developer<span>Android &middot; iOS &middot; Windows &middot; macOS</span></p>
-          <a class="cine__cta" href="#contact">Contact<svg aria-hidden="true">
-              <use href="#i-arrow" />
-            </svg></a>
+          <p class="cine__role">Flutter <span>Developer</span></p>
+          <div class="cine__actions">
+            <a class="cine__round" href="assets/cv/Abhoy_Mallik_CV.pdf" download title="Download CV"><svg
+                aria-hidden="true">
+                <use href="#i-download" />
+              </svg><span class="sr-only">Download CV</span></a>
+            <a class="cine__cta" href="#contact">Contact</a>
+          </div>
         </div>
       </div>
 
-      <a class="cine__scroll" href="#top"><span>Scroll</span><i aria-hidden="true"></i></a>
       <button class="cine__skip" type="button">Skip intro</button>
     </div>
   </section>

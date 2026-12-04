@@ -39,7 +39,7 @@ There is no framework, no `npm install` and no build step. You edit the files an
 
 | Section | What it shows |
 |---|---|
-| **Landing hero (cinematic intro)** | A black, full-screen hero at the very top. On the first visit it plays a ~5 second intro: a soft glow, a metallic **!** that bursts into the word **PORTFOLIO** with a WebGL particle explosion, then a zoom-out that reveals the navigation (Home, About, Service, Project, Components, Contact), the designation and a Contact button. Afterwards the particles keep drifting like a star field and react gently to the mouse |
+| **Landing hero (cinematic intro)** | A black, full-screen hero at the very top. On the first visit it plays a ~7.5 second intro: a glowing metallic **!** tips over and spills the letters of **ABHOY** in 3D, the name flips letter by letter into **PORTFOLIO**, the word settles low in the frame, thousands of WebGL particles burst out of it and float, then rush in and rebuild **a portrait made from my photo** behind the word, and the navigation fades in. The portrait tilts with the mouse and scatters as you scroll |
 | **Top controls** | Platform switcher (Android / iOS / Windows / macOS), Recruiter mode switch, light/dark theme button |
 | **Platform chrome** | macOS menu bar + dock (icons grow on hover), Windows taskbar + Start menu, Android status bar + bottom navigation + floating contact button, iOS status bar + Dynamic Island + tab bar |
 | **Hero** | Name, role, key facts, and a working **Hot Reload editor**: edit the colour or greeting in the Dart code, press `r` and the profile card updates. `R` restarts. A terminal prints Flutter-style logs |
@@ -66,9 +66,9 @@ There is no framework, no `npm install` and no build step. You edit the files an
 | Markup | Semantic HTML5, `<dialog>` for case studies, Popover API for pipeline details and the Start menu |
 | Styling | CSS custom properties, cascade layers (`@layer`), `@property`, container queries, `:has()`, scroll-snap, CSS 3D transforms |
 | Animation | View Transitions API (platform/theme switching), scroll-driven animations (`animation-timeline: view()`), SVG `animateMotion`, **GSAP 3** timeline for the landing intro |
-| Particles | Raw **WebGL** (no library): thousands of particles simulated entirely on the graphics card |
+| Particles | Raw **WebGL** with custom shaders (no library): every particle is simulated on the graphics card. The portrait is sampled from the photo with **Canvas** (the maths runs in a Web Worker) |
 | JavaScript | Vanilla JS in 5 small files, plus GSAP (a single file kept in `js/vendor/`, no CDN) |
-| Fonts | Montserrat (variable, self-hosted in `assets/fonts/`, SIL Open Font License) for the landing hero |
+| Fonts | Inter (variable, self-hosted in `assets/fonts/`, SIL Open Font License) for the landing hero |
 | Hosting | GitHub Pages (free), HTTPS by default |
 | CV | HTML template printed to PDF with Microsoft Edge by a PowerShell script |
 
@@ -99,11 +99,11 @@ Abhoy84.github.io/
 │  ├─ main.js               Theme, recruiter mode, clocks, dialogs, active dock item,
 │  │                        counters, frame chart, FPS meter, carousel, contact form
 │  ├─ cinematic.js          Landing intro timeline (GSAP), skip, phone menu, mouse
-│  ├─ cine-particles.js     WebGL particle explosion and star field
+│  ├─ cine-particles.js     WebGL particles and the particle portrait (photo sampling)
 │  └─ vendor/gsap.min.js    GSAP 3.15.1 animation library (do not edit)
 ├─ assets/
 │  ├─ cv/Abhoy_Mallik_CV.pdf  Public CV (no phone number)
-│  ├─ fonts/                Montserrat (landing hero font) + its licence (OFL.txt)
+│  ├─ fonts/                Inter (landing hero font) + its licence (OFL.txt)
 │  ├─ icons/favicon.svg     Browser tab icon
 │  └─ img/                  Put app screenshots here
 └─ tools/
@@ -141,8 +141,9 @@ Each project has a `<dialog class="case" id="case-...">` near the bottom of `ind
 ### Cinematic landing hero
 The `<section class="cine" id="home">` at the top of `<body>` is the black landing hero.
 
-- **The intro** (about 4.7 seconds) is one GSAP timeline in `js/cinematic.js`: glow → **!** → the **!** bursts into PORTFOLIO while the particles explode → zoom-out that reveals the nav, designation and Contact button. The timings are in the `T` object at the top of the file.
-- **Particles** (`js/cine-particles.js`) are drawn with WebGL. Every particle has fixed random "genes" (direction, speed, size, brightness) and the graphics card works out where each one is at any moment, so the intro can be skipped or replayed without anything getting out of sync. About 14,000 particles on computers and 6,000 on phones. When the hero scrolls out of view, the animation stops to save battery.
+- **The intro** (about 7.5 seconds) is one GSAP timeline in `js/cinematic.js`: glow → the **!** (its bar tips over and the letters of ABHOY tumble out in 3D) → ABHOY flips letter by letter into PORTFOLIO → the word settles low in the frame → particles burst out of it and float → they rush in and rebuild the portrait → the navigation fades in. The timings are in the `T` object at the top of the file.
+- **Particles and portrait** (`js/cine-particles.js`) are drawn with WebGL. The photo `assets/img/portrait.jpg` is shrunk with Canvas, its plain background is removed, and its brightness, edges and outline decide where each of the ~14,000 particles (7,000 on phones) sits and how bright it is, like a halftone print. The graphics card works out where every particle is at any moment, so the intro can be skipped or replayed without anything getting out of sync.
+- **No stutter on a first visit:** browsers prepare each new kind of drawing the first time it appears. So before the first beat, every beat is drawn once, invisibly (the "pre-roll"), and the intro starts when the page renders at full speed.
 - **When the intro plays:** only when the page opens at the top. It does **not** play when the link has a `#section`, when you go back/forward, when you reload further down the page, in recruiter mode, or when the visitor has "reduce motion" turned on (then the final hero shows immediately). Add `?intro=0` to the link to skip it, e.g. `https://abhoy84.github.io/?intro=0`.
 - **Skipping:** any key, click, tap or scroll (or the "Skip intro" button) fast-forwards to the end in about half a second.
 - **Safety nets:** if GSAP or `cinematic.js` cannot load, the page never stays black: the final hero appears (after at most 4 seconds). If WebGL is not available, the intro still plays without particles. Without JavaScript the final hero shows straight away.
@@ -267,8 +268,10 @@ In the case study there is a commented-out link (search for `TODO: add the Play 
 - **Big word:** it is spelled letter by letter (`<span class="cine__ch">P</span>…`) so each letter can animate. Also change the hidden `<span class="sr-only">Portfolio</span>` next to it, which screen readers read.
 - **Navigation links:** the `<ul class="cine__links">` list. Each link points to a section id (`#top`, `#deploy`, `#projects`, `#skills`, `#contact`).
 - **Speed of the intro:** the `T` timings at the top of `js/cinematic.js` (seconds).
-- **Number of particles:** `count` in `js/cine-particles.js` (search for `14000` and `6000`).
-- **Metal colours:** the two `linear-gradient`s on `.cine__ch, .cine__bang` in `css/cinematic.css`.
+- **Number of particles:** `count` in `js/cine-particles.js` (search for `14000` and `7000`).
+- **Metal colours:** the two `linear-gradient`s on `.cine__ch, .cine__nch, .cine__bar, .cine__dot` in `css/cinematic.css`.
+- **The name in the intro:** the five `<span class="cine__nch">` letters in `index.html` (ABHOY).
+- **The portrait:** replace `assets/img/portrait.jpg` with another head-and-shoulders photo on a plain, light background (like a passport photo). If the face sits higher or lower in the new photo, adjust `crown` (top of the hair) and `chin` in `PORTRAIT` at the top of `js/cinematic.js` (fractions of the photo height).
 
 ### Add or remove a skill
 Find the skill group under `<section ... id="skills">` and add or remove `<li>Skill</li>` items.
@@ -319,6 +322,7 @@ The CV content lives in **`tools/cv/cv-source.html`** (it has a `{{PHONE}}` plac
 Before every push:
 
 - [ ] The landing intro plays once on a fresh visit (open the site in a new tab), finishes smoothly and the page scrolls afterwards
+- [ ] The particles rebuild the portrait behind PORTFOLIO; moving the mouse tilts it; scrolling down scatters it
 - [ ] A key press or click during the intro skips it; `?intro=0` and links with `#projects` open without it
 - [ ] Phone size: the ☰ menu opens, closes with Esc and a link takes you to its section
 - [ ] All 4 platform styles look right (Android, iOS, Windows, macOS)
@@ -346,7 +350,7 @@ Occasionally: run **Lighthouse** (`F12` → Lighthouse → Analyze) and aim for 
 | The site looks unstyled locally | Make sure you opened the folder that contains `index.html`, and use Live Server or `python -m http.server` |
 | A platform switch has no animation | Your browser doesn't support View Transitions yet. It still switches, just instantly |
 | The landing intro does not play | It only plays when the page opens at the top. It is skipped with a `#section` link, after a reload further down, on back/forward, in recruiter mode and when "reduce motion" is on in the system settings. Run `Portfolio.cine.replay()` in the console to watch it again |
-| The landing hero has no particles | The browser has WebGL turned off or unavailable. Everything else still works |
+| The landing hero has no particles or portrait | The browser has WebGL turned off or unavailable, or `assets/img/portrait.jpg` is missing. Everything else still works |
 | After an edit the old intro still shows | Bump the `?v=` number on the `cinematic.css`, `cinematic.js` and `cine-particles.js` tags in `index.html`, then `Ctrl+F5` |
 | `build-cv.ps1` won't run | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then try again |
 | The CV became 2 pages | Shorten some bullets or reduce `font-size` in `tools/cv/cv-source.html` |

@@ -189,5 +189,16 @@
     log('Flutter run key commands:  r Hot reload  ·  R Hot restart', 'dim');
   }
 
-  setTimeout(boot, 500);
+  // Type the boot log when the terminal scrolls into view: the landing hero covers it at first,
+  // and typing while the intro plays would only cost frames
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
+      io.disconnect();
+      setTimeout(boot, 300);
+    }, { threshold: 0.25 });
+    io.observe(term);
+  } else {
+    setTimeout(boot, 500);
+  }
 })();

@@ -1,25 +1,44 @@
 /* =========================================================
-   cine-particles.js: the WebGL particle burst and star field
-   behind the PORTFOLIO heading (driven by js/cinematic.js).
+   cine-particles.js: the WebGL particles of the landing hero
+   (driven by js/cinematic.js).
 
-   The whole simulation runs in the vertex shader as a pure
-   function of time: every particle has fixed random "genes"
-   (direction, speed, drag, life, size, brightness) and the
-   shader computes where it is at any moment. There is no
-   per-particle work on the CPU, and the intro can be paused,
-   skipped or scrubbed without the field getting out of sync.
+   1. Portrait sampling (Canvas 2D pixels; the arithmetic runs in
+      a Web Worker so it never holds up the animation). The photo
+      is shrunk, its plain background is removed (flood fill from
+      the edges), and its brightness, edges and outline decide
+      where each particle of the portrait sits and how bright it
+      is. Bright areas get dense, large dots and dark areas
+      sparse, small ones, like a halftone print.
+   2. Simulation (vertex shader). Every particle is a pure
+      function of a few clocks, so the intro can be paused,
+      skipped or scrubbed without getting out of sync:
+        release  seconds since the particles burst out of the
+                 word and spread across the whole screen, where
+                 each one floats off in its own direction
+        gather   seconds since they started to rush from wherever
+                 they are to their place in the portrait
+        time     ambient clock: floating, twinkle, idle sway
+      plus scatter (scroll) and the pointer (push + 3D tilt).
 
    window.createCineParticles(canvas, options) returns:
      ok, count, software
-     setAge(s)          seconds since the burst (below 0: nothing yet)
-     setTime(s)         ambient clock: drift, twinkle, slow camera sway
-     setZoom(z)         0 = intro camera (close), 1 = hero camera (pulled back)
+     ready              Promise: true once the portrait is sampled
+     sample()           start sampling now (only needed with portrait.defer)
+     spacing            dot pitch as a fraction of the photo height
+     aspect             photo width / height (0 until it has loaded)
+     setRelease(s)      below 0: nothing released yet
+     setGather(s)       below 0: not gathering yet
+     setScatter(x)      0..1, the portrait flies apart (scroll)
+     setStars(a)        0..1, faint background stars
+     setTime(s)
      setPointer(x, y, s)  pointer in -1..1 (y up) and strength 0..1
-     setIntensity(a)    overall brightness 0..1
-     resize()           after the canvas changed size
-     render()           draw one frame from the current state
-     destroy()
-   options: { count, mobile } overrides.
+     setLayout(l)       { origin: {x, y, w, h}, portrait: {x, y, w, h} }
+                        CSS px from the canvas top-left: the word the
+                        particles burst from, and the photo's box
+     setIntensity(a), resize(), render(), warmUp(), destroy()
+   options: { portrait: { src, crown, chin, defer }, count, mobile }
+   createCineParticles.GATHER_TIME: seconds from the start of the
+   gather until the last particle is in place.
    ========================================================= */
 (() => {
   'use strict';
@@ -28,155 +47,157 @@
   // The ambient clock wraps after this many seconds. Every ambient rate in the
   // shader is a whole multiple of 0.01 rad/s, so the wrap is seamless.
   const PERIOD = Math.PI * 200;
+  // Gather: a particle starts after order * SPREAD and flies for MIN + EXTRA * order seconds
+  const G = { spread: 0.3, min: 0.8, extra: 0.75 };
+  const GATHER_TIME = G.spread + G.min + G.extra;
 
   const VERT = `
 precision highp float;
 
 attribute vec2 aCorner;   // quad corner (-1..1)
-attribute vec4 aA;        // direction xyz, travel distance
-attribute vec4 aB;        // drag, life (>= 999: stays), radius (CSS px), brightness
-attribute vec4 aC;        // seed, seed, class, twinkle rate (rad/s)
+attribute vec4 aT;        // portrait: u, v (0..1, v down), brightness, gather order (0..1; < 0: background star)
+attribute vec4 aF;        // rest position x, y (-1..1), depth (0..1), seed
+attribute vec4 aM;        // drift angle, drift speed (0..1), seed, seed
 
-uniform vec2 uView;       // drawing buffer size in device px
+uniform vec2 uView;       // drawing buffer size (device px)
 uniform float uDpr;
-uniform float uAge;
 uniform float uTime;
-uniform float uZoom;
-uniform vec3 uPointer;    // x, y (-1..1), strength
+uniform float uRelease;
+uniform float uGather;
+uniform float uScatter;
+uniform float uStars;
 uniform float uIntensity;
+uniform vec4 uRect;       // portrait centre (xy) and size (zw), device px from the canvas centre, y up
+uniform vec4 uOrigin;     // word centre (xy) and half size (zw)
+uniform float uDot;       // portrait dot pitch (device px)
+uniform vec3 uPointer;    // x, y (-1..1, y up), strength
 
 varying vec2 vLocal;      // position inside the sprite, in radii (x runs along the motion)
-varying vec3 vShape;      // half streak length (radii), out-of-focus disc look, flare taper
+varying float vHalf;      // half streak length, in radii
 varying vec3 vColor;
 
-const float F = 2.0;          // focal length
-const float D0 = 2.15;        // camera distance during the intro
-const float D1 = 3.1;         // camera distance in the hero (pulled back)
-const float SHUTTER = 0.022;  // motion blur (seconds)
-
-// Classes: 0 core flash, 1 spark, 2 dust, 3 star, 4 bokeh, 5 lens flare
+const float TAU = 6.2831853;
+const float SHUTTER = 0.02;
+const float G_SPREAD = ${G.spread.toFixed(3)};
+const float G_MIN = ${G.min.toFixed(3)};
+const float G_EXTRA = ${G.extra.toFixed(3)};
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
-// Swirly, divergence-free (ABC) flow: neighbours move together like smoke
-vec3 flow(vec3 q) {
-  return vec3(sin(q.z) + 0.6 * cos(q.y), 0.8 * sin(q.x) + cos(q.z), 0.6 * sin(q.y) + 0.8 * cos(q.x));
-}
-
-vec3 worldPos(float t, float cls) {
-  float travel = 1.0 - exp(-aB.x * t);            // drag: fast start, gentle stop
-  vec3 p = aA.xyz * (aA.w * travel);
-  if (cls < 2.5) p *= vec3(1.22, 0.86, 1.0);        // the burst opens wider than tall, like the word
-  float grow = 1.0 - exp(-0.9 * t);
-  float amp = cls < 1.5 ? 0.035 : (cls < 2.5 ? 0.14 : (cls < 3.5 ? 0.05 : 0.09));
-  p += flow(p * 1.7 + vec3(0.07, 0.05, 0.06) * uTime) * amp * (0.55 + aC.x) * grow;
-  // a slight galaxy twist (inner cloud turns further) and a very slow rotation of the whole field
-  float twist = (aC.x - 0.5) * 0.7 * grow / (0.5 + length(p.xy));
-  p.xy = rot(twist + 0.01 * uTime) * p.xy;
-  // on tall (portrait) screens the lasting star field is stretched to fill the height
-  if (aB.y > 999.0) p.y *= max(1.0, uView.y / uView.x * 0.8);
+// A released particle: it bursts out of the word, slows down at its spot on the
+// screen and keeps floating in its own direction
+vec2 freePos(float t) {
+  vec2 start = uOrigin.xy + (vec2(aF.w, aM.z) * 2.0 - 1.0) * uOrigin.zw;
+  vec2 p = mix(start, aF.xy * uView * 0.5, 1.0 - exp(-(2.4 + 1.8 * aM.w) * t));
+  float depth = 0.45 + aF.z;
+  p += vec2(cos(aM.x), sin(aM.x)) * (0.2 + aM.y) * uView.y * 0.035 * depth * min(t, 8.0);
+  float r1 = 0.9 + floor(aM.w * 90.0) * 0.01, r2 = 0.7 + floor(aF.w * 90.0) * 0.01;
+  p += vec2(sin(r1 * uTime + TAU * aF.w), cos(r2 * uTime + TAU * aM.z)) * uView.y * 0.006 * depth * min(t, 1.0);
   return p;
 }
 
-vec3 camera(vec3 p) {
-  float yaw = 0.05 * sin(0.07 * uTime) + uPointer.x * uPointer.z * 0.07;
-  float pitch = 0.035 * sin(0.05 * uTime + 1.3) - uPointer.y * uPointer.z * 0.045;
-  p.xz = rot(yaw) * p.xz;
-  p.yz = rot(pitch) * p.yz;
-  return p;
+// Its place in the portrait. Brighter dots stand slightly forward, so the idle
+// sway and the pointer tilt give the flat photo a little relief
+vec2 targetPos() {
+  vec3 q = vec3(vec2(aT.x - 0.5, 0.5 - aT.y) * uRect.zw, (aT.z - 0.4) * uRect.z * 0.07);
+  float yaw = 0.035 * sin(0.23 * uTime) + uPointer.x * uPointer.z * 0.16;
+  float pitch = 0.025 * sin(0.19 * uTime + 1.0) - uPointer.y * uPointer.z * 0.1;
+  q.xz = rot(yaw) * q.xz;
+  q.yz = rot(pitch) * q.yz;
+  vec2 p = uRect.xy + q.xy / (1.0 - q.z / (2.2 * uRect.w));
+  float r1 = 0.6 + floor(aM.w * 80.0) * 0.01, r2 = 0.5 + floor(aF.w * 80.0) * 0.01;
+  return p + vec2(sin(r1 * uTime + TAU * aM.z), cos(r2 * uTime + TAU * aF.w)) * uDot * 0.18;
 }
 
-// xy: device px from the canvas centre (y up), z: perspective scale, w: depth
-vec4 project(vec3 p, float D) {
-  float depth = D - p.z;
-  float s = F / max(depth, 0.05);
-  return vec4(p.xy * s * uView.x * 0.5, s, depth);
+// linear progress of this particle's flight (0..1)
+float gatherAt(float tg) {
+  if (tg <= 0.0) return 0.0;
+  return clamp((tg - aT.w * G_SPREAD) / (G_MIN + G_EXTRA * aT.w), 0.0, 1.0);
+}
+
+vec2 pos(float tr, float tg) {
+  vec2 a = freePos(max(tr, 0.0));
+  float x = gatherAt(tg);
+  if (x <= 0.0) return a;
+  // a sudden rush that slows down as it settles into place
+  float g = 1.0 - pow(1.0 - x, 4.0);
+  vec2 b = targetPos();
+  vec2 d = b - a;
+  // every path bends the same way (by a different amount), so the field swirls in
+  return mix(a, b, g) + vec2(-d.y, d.x) * (0.12 + 0.3 * aM.w) * sin(3.1415927 * g) * (1.0 - g);
 }
 
 void main() {
-  vLocal = aCorner; vShape = vec3(0.0); vColor = vec3(0.0);
+  vLocal = aCorner; vHalf = 0.0; vColor = vec3(0.0);
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // culled unless set below
-  float t = uAge;
-  if (t < 0.0 || uIntensity <= 0.0) return;
+  if (uIntensity <= 0.0) return;
 
-  float cls = aC.z;
-  float D = mix(D0, D1, uZoom);
-  float ignite = smoothstep(0.0, 0.03 + 0.05 * aC.x, t);
-  float heat = exp(-5.0 * t) * step(cls, 2.5);
-  vec2 c, u = vec2(1.0, 0.0);
-  float h = 0.0, r, b, hard = 0.0, taper = 0.0, streaky = 0.0;
+  vec2 c, u = vec2(1.0, 0.0), off = vec2(0.0);
+  float r, b, h = 0.0, g = 0.0;
 
-  if (cls < 0.5) {
-    // hot core: a few large glows that swell and fade in a fraction of a second
-    c = vec2(0.0);
-    r = aB.z * uDpr * (0.55 + 1.1 * (1.0 - exp(-7.0 * t))) * (D0 / D);
-    b = aB.w * ignite * exp(-5.5 * t);
-  } else if (cls > 4.5) {
-    // anamorphic lens flare: a thin horizontal line of light at the detonation
-    c = vec2(0.0);
-    h = uView.x * 0.46 * (1.0 - exp(-12.0 * t));
-    r = aB.z * uDpr;
-    b = aB.w * ignite * exp(-3.0 * t);
-    taper = 1.0;
+  if (aT.w < 0.0) {
+    // faint background stars, with a little depth for the pointer parallax
+    if (uStars <= 0.0) return;
+    c = (aT.xy * 2.0 - 1.0) * uView * 0.5 * 1.04;
+    c += vec2(sin(0.03 * uTime + TAU * aM.z), cos(0.02 * uTime + TAU * aF.w)) * uView.y * 0.01;
+    c += uPointer.xy * uPointer.z * uView * 0.014 * (0.3 + aF.z);
+    float tw = 0.5 + 0.5 * sin((0.4 + floor(aM.w * 150.0) * 0.01) * uTime + TAU * aM.z);
+    b = aT.z * uStars * (0.45 + 0.55 * tw * tw);
+    r = (0.6 + 0.9 * aF.z) * uDpr;
   } else {
-    streaky = 1.0;
-    vec3 p0 = camera(worldPos(t, cls));
-    vec3 p1 = camera(worldPos(max(t - SHUTTER, 0.0), cls));
-    vec4 s0 = project(p0, D);
-    vec4 s1 = project(p1, D);
+    if (uRelease < 0.0) return;
+    vec2 p0 = pos(uRelease, uGather);
+    vec2 p1 = pos(uRelease - SHUTTER, uGather - SHUTTER);
+    float x = gatherAt(uGather);
+    g = 1.0 - pow(1.0 - x, 4.0);
 
-    // brightness over time
-    if (aB.y > 999.0) {
-      // stays: bright while the burst is hot, then settles and twinkles
-      float burst = aB.w * (cls > 3.5 ? 2.5 : 1.8);
-      b = mix(aB.w, burst, exp(-t / 0.9));
-      float tw = 0.5 + 0.5 * sin(aC.w * uTime + aC.y * 6.2831);
-      b *= 0.72 + 0.5 * tw * tw * tw;
-    } else {
-      b = aB.w * (1.0 - smoothstep(aB.y * 0.45, aB.y, t));
+    // dust: mostly dim, a few bright ones, hot right after the release
+    float ign = smoothstep(0.0, 0.18, uRelease - 0.06 * fract(aF.w * 7.31 + aM.z * 3.17));
+    float tw = 0.5 + 0.5 * sin((1.0 + floor(aM.z * 200.0) * 0.01) * uTime + TAU * aF.w);
+    float dust = (0.2 + 0.8 * aM.y * aM.y) * ign * (1.0 + 1.6 * exp(-4.0 * uRelease)) * (0.6 + 0.4 * tw);
+    // a dot lights up as it lands
+    b = mix(dust, aT.z * 1.55, smoothstep(0.45, 1.0, x));
+    // halftone: brighter dots of the portrait are bigger
+    r = mix((0.6 + 1.1 * aF.z * aF.z) * uDpr, uDot * (0.3 + 0.26 * aT.z), g);
+
+    // scroll: the portrait flies apart, up and away
+    if (uScatter > 0.0) {
+      vec2 dir = (p0 - uRect.xy) / uRect.zw + vec2(0.0, 0.6) + (vec2(aF.w, aM.z) - 0.5) * 0.8;
+      off = dir / max(length(dir), 1e-3) * uScatter * uScatter * (0.25 + aM.y) * uView.y * 1.2;
+      b *= 1.0 - smoothstep(0.4, 1.0, uScatter);
     }
-    b *= ignite * (1.0 + 2.2 * heat);
-
-    // size with perspective; particles in front of the focal plane go out of focus
-    r = aB.z * uDpr * s0.z * (D0 / F);
-    float coc = max(p0.z, 0.0) * 14.0 / max(s0.w, 0.05) * uDpr;
-    float rd = sqrt(r * r + coc * coc);
-    b *= mix((r * r) / (rd * rd), 1.0, step(3.5, cls));   // the same light spread over a bigger disc
-    r = rd;
-    b *= smoothstep(0.12, 0.5, s0.w);               // vanish before reaching the camera
-    b *= 1.0 - 0.4 * clamp(-p0.z / 2.6, 0.0, 1.0);  // distant ones are a little dimmer
-    hard = step(3.5, cls) * smoothstep(1.5, 7.0, coc / uDpr);
-
-    // the pointer gently pushes nearby particles aside and lights them up
-    vec2 dp = s0.xy - uPointer.xy * uView * 0.5;
-    float rad = 0.2 * uView.x;
-    float near = exp(-dot(dp, dp) / (rad * rad));
-    vec2 push = (dp / max(length(dp), 1e-3)) * near * uPointer.z * 0.035 * uView.x * min(s0.z, 1.6);
-    b *= 1.0 + 0.7 * uPointer.z * exp(-dot(dp, dp) / (0.3 * rad * rad));
 
     // motion streak between the positions now and one shutter earlier
-    vec2 d = s0.xy - s1.xy;
+    vec2 d = p0 - p1;
     float len = length(d);
     if (len > 1e-3) u = d / len;
     h = 0.5 * len;
-    c = 0.5 * (s0.xy + s1.xy) + push;
+    c = 0.5 * (p0 + p1);
   }
 
-  // sub-pixel particles: drawn at a stable minimum size (no shimmer); burst particles get dimmer, stars keep their light
-  float rMin = 1.8;
-  if (r < rMin) { b *= mix(r / rMin, 1.0, step(2.5, cls) * step(cls, 3.5)); r = rMin; }
-  r = min(r, 220.0 * uDpr);
-  b *= mix(1.0, min(1.0, 2.2 * r / (r + h)), streaky);   // a long streak spreads its light
+  // the pointer gently pushes nearby particles aside and lights them up
+  vec2 dp = c + off - uPointer.xy * uView * 0.5;
+  float rad = 0.085 * uView.x;
+  float near = exp(-dot(dp, dp) / (rad * rad)) * uPointer.z;
+  off += dp / max(length(dp), 1.0) * near * rad * 0.55;
+  b *= 1.0 + 0.8 * near;
+  c += off;
+
+  // sub-pixel dots keep a stable size and get dimmer instead (no shimmer)
+  float rMin = 0.9 * max(uDpr, 1.0);
+  if (r < rMin) { b *= r / rMin; r = rMin; }
+  b *= min(1.0, 2.0 * r / (r + h));   // a long streak spreads its light
   b *= uIntensity;
-  if (b < 0.0015) return;
+  if (b < 0.002) return;
 
-  vec3 silver = mix(vec3(1.0), vec3(0.80, 0.87, 1.0), aC.x * 0.7);
-  vColor = mix(silver, vec3(1.0, 0.95, 0.88), heat) * b;
+  vec3 dustCol = mix(vec3(1.0), vec3(0.8, 0.87, 1.0), aM.w * 0.8);
+  vec3 dotCol = mix(vec3(0.5, 0.6, 0.86), vec3(0.88, 0.94, 1.0), aT.z);
+  vColor = mix(dustCol, dotCol, g) * b;
 
-  vec2 pos = c + u * (aCorner.x * (h + r)) + vec2(-u.y, u.x) * (aCorner.y * r);
-  gl_Position = vec4(pos / (uView * 0.5), 0.0, 1.0);
+  vec2 p = c + u * (aCorner.x * (h + r)) + vec2(-u.y, u.x) * (aCorner.y * r);
+  gl_Position = vec4(p / (uView * 0.5), 0.0, 1.0);
   vLocal = vec2(aCorner.x * (h + r) / r, aCorner.y);
-  vShape = vec3(h / r, hard, taper);
+  vHalf = h / r;
 }
 `;
 
@@ -187,101 +208,264 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vLocal;
-varying vec3 vShape;
+varying float vHalf;
 varying vec3 vColor;
 
 void main() {
-  float hl = vShape.x;
-  float dx = max(abs(vLocal.x) - hl, 0.0);
-  float d2 = min(dx * dx + vLocal.y * vLocal.y, 1.0);
-  float soft = (exp(-4.5 * d2) - 0.011109) * 1.011234;            // gaussian, 0 at the rim
-  float disc = (1.0 - smoothstep(0.5, 1.0, sqrt(d2))) * (0.7 + 0.3 * d2);
-  float a = mix(soft, disc, vShape.y);
-  float along = clamp(vLocal.x / (hl + 1.0), -1.0, 1.0);          // -1 tail .. 1 head
-  a *= mix(1.0, 0.62 + 0.38 * along, hl / (hl + 1.0) * (1.0 - vShape.z));  // streaks: brightest at the head
-  float ends = 1.0 - abs(along);
-  a *= mix(1.0, ends * ends, vShape.z);                             // flare: fades toward both ends
+  float dx = max(abs(vLocal.x) - vHalf, 0.0);
+  float d = sqrt(min(dx * dx + vLocal.y * vLocal.y, 1.0));
+  float a = 1.0 - smoothstep(0.35, 1.0, d);                        // a small round dot with a soft rim
+  float along = clamp(vLocal.x / (vHalf + 1.0), -1.0, 1.0);        // -1 tail .. 1 head
+  a *= mix(1.0, 0.55 + 0.45 * along, vHalf / (vHalf + 1.0));       // streaks: brightest at the head
   vec3 c = vColor * a;
   gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
 }
 `;
 
-  // Small seeded random generator: the field looks the same on every visit
-  function random(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  /* ---------------- Portrait sampling (Canvas 2D) ----------------
+     Everything the sampling needs lives in portraitKit(), so the same code runs in a Web
+     Worker (its source text is handed to the worker) and, where workers cannot draw, here. */
+  function portraitKit() {
+    // Small seeded random generator: the field looks the same on every visit
+    function random(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function smoothstep(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+    // Separable box blur (radius in px), run twice for a soft, roughly gaussian result
+    function blur(src, w, h, radius) {
+      const tmp = new Float32Array(src.length);
+      const out = new Float32Array(src);
+      const r = Math.max(1, Math.round(radius));
+      for (let pass = 0; pass < 2; pass++) {
+        for (let y = 0; y < h; y++) {
+          const o = y * w;
+          let acc = 0;
+          for (let x = -r; x <= r; x++) acc += out[o + Math.min(w - 1, Math.max(0, x))];
+          for (let x = 0; x < w; x++) {
+            tmp[o + x] = acc / (2 * r + 1);
+            acc += out[o + Math.min(w - 1, x + r + 1)] - out[o + Math.max(0, x - r)];
+          }
+        }
+        for (let x = 0; x < w; x++) {
+          let acc = 0;
+          for (let y = -r; y <= r; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+          for (let y = 0; y < h; y++) {
+            out[y * w + x] = acc / (2 * r + 1);
+            acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+          }
+        }
+      }
+      return out;
+    }
+
+    // Gradient magnitude (Sobel)
+    function sobel(src, w, h) {
+      const out = new Float32Array(src.length);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          const a = src[i - w - 1], b = src[i - w], c = src[i - w + 1];
+          const d = src[i - 1], f = src[i + 1];
+          const g = src[i + w - 1], k = src[i + w], l = src[i + w + 1];
+          const gx = (c + 2 * f + l) - (a + 2 * d + g);
+          const gy = (g + 2 * k + l) - (a + 2 * b + c);
+          out[i] = Math.sqrt(gx * gx + gy * gy);
+        }
+      }
+      return out;
+    }
+
+    // Value below which the given fraction of the selected pixels lie (a histogram, no sorting)
+    function percentile(values, use, q) {
+      let max = 0, count = 0;
+      for (let i = 0; i < values.length; i++) if (use[i]) { count++; if (values[i] > max) max = values[i]; }
+      if (!count || max <= 0) return 0;
+      const BINS = 2048, hist = new Uint32Array(BINS), k = (BINS - 1) / max;
+      for (let i = 0; i < values.length; i++) if (use[i]) hist[Math.round(values[i] * k)]++;
+      for (let b = 0, acc = 0; b < BINS; b++) { acc += hist[b]; if (acc >= q * count) return b / k; }
+      return max;
+    }
+
+    /* Turns the photo's pixels (RGBA, AW x AH) into exactly n particle targets: Float32Array
+       of [u, v, brightness, gather order] per particle, plus the dot pitch (photo heights). */
+    function sample(px, AW, AH, n, frame) {
+      const N = AW * AH;
+      const lum = new Float32Array(N);
+      for (let i = 0; i < N; i++) lum[i] = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+
+      // 1. Background: estimate its colour along the top and upper sides, then flood fill
+      //    from the edges through everything close to it. What is left is the person.
+      const ring = [];
+      for (let x = 0; x < AW; x++) ring.push(x);
+      for (let y = 1; y < AH * 0.55; y++) ring.push(y * AW, y * AW + AW - 1);
+      const med = (k) => { const v = ring.map((i) => px[i * 4 + k]).sort((a, b) => a - b); return v[v.length >> 1]; };
+      const bgR = med(0), bgG = med(1), bgB = med(2);
+      const tol = 0.15 * 255;
+      const isBg = (i) => {
+        const dr = px[i * 4] - bgR, dg = px[i * 4 + 1] - bgG, db = px[i * 4 + 2] - bgB;
+        return dr * dr + dg * dg + db * db < 3 * tol * tol;
+      };
+      const bg = new Uint8Array(N);
+      const queue = new Int32Array(N);
+      let qh = 0, qt = 0;
+      const seed = (i) => { if (!bg[i] && isBg(i)) { bg[i] = 1; queue[qt++] = i; } };
+      for (let x = 0; x < AW; x++) { seed(x); seed((AH - 1) * AW + x); }
+      for (let y = 0; y < AH; y++) { seed(y * AW); seed(y * AW + AW - 1); }
+      while (qh < qt) {
+        const i = queue[qh++], x = i % AW;
+        if (x > 0) seed(i - 1);
+        if (x < AW - 1) seed(i + 1);
+        if (i >= AW) seed(i - AW);
+        if (i < N - AW) seed(i + AW);
+      }
+      const hard = new Float32Array(N);
+      for (let i = 0; i < N; i++) hard[i] = bg[i] ? 0 : 1;
+      const mask = blur(hard, AW, AH, 1);
+
+      // 2. Brightness, stretched over the person only, then sharpened (unsharp mask)
+      const lo = percentile(lum, hard, 0.02), hi = percentile(lum, hard, 0.98);
+      const norm = new Float32Array(N);
+      for (let i = 0; i < N; i++) norm[i] = Math.min(1, Math.max(0, (lum[i] - lo) / Math.max(0.05, hi - lo)));
+      const soft = blur(norm, AW, AH, 3);
+      const sharp = new Float32Array(N);
+      for (let i = 0; i < N; i++) sharp[i] = Math.min(1, Math.max(0, norm[i] + 0.6 * (norm[i] - soft[i])));
+
+      // 3. Edges (eyes, brows, beard, collar) and the outline (hair, shoulders)
+      const edges = sobel(blur(norm, AW, AH, 1), AW, AH);
+      const eMax = Math.max(1e-3, percentile(edges, hard, 0.97));
+      const rim = sobel(mask, AW, AH);
+      const onRim = new Uint8Array(N);
+      for (let i = 0; i < N; i++) onRim[i] = rim[i] > 0.02 ? 1 : 0;
+      const rMax = Math.max(1e-3, percentile(rim, onRim, 0.9));
+
+      // 4. Final brightness and how many dots each area gets
+      const bright = new Float32Array(N);
+      const weight = new Float32Array(N);
+      let total = 0;
+      for (let y = 0; y < AH; y++) {
+        const v = (y + 0.5) / AH;
+        const fadeV = 1 - smoothstep(0.8, 1, v); // no hard edge where the photo is cut off
+        for (let x = 0; x < AW; x++) {
+          const i = y * AW + x, u = (x + 0.5) / AW;
+          const m = mask[i] * fadeV * smoothstep(0, 0.16, u) * (1 - smoothstep(0.84, 1, u));
+          if (m < 0.02) continue;
+          const e = Math.min(1, edges[i] / eMax), o = Math.min(1, rim[i] / rMax);
+          const b = Math.min(1, 0.1 + 0.95 * Math.pow(sharp[i], 0.8) + 0.28 * e + 0.6 * o) * m;
+          bright[i] = b;
+          weight[i] = (0.22 + 0.78 * Math.pow(b, 0.85)) * m;
+          total += weight[i];
+        }
+      }
+
+      // 5. A grid with ordered (Bayer) dithering, like a halftone print: every point is
+      //    kept where it is bright, a regular share of them where it is dark
+      const rnd = random(0x9047a17);
+      const at = (arr, x, y) => {
+        const x0 = Math.max(0, Math.min(AW - 2, Math.floor(x - 0.5))), y0 = Math.max(0, Math.min(AH - 2, Math.floor(y - 0.5)));
+        const fx = Math.min(1, Math.max(0, x - 0.5 - x0)), fy = Math.min(1, Math.max(0, y - 0.5 - y0));
+        const i = y0 * AW + x0;
+        return (arr[i] * (1 - fx) + arr[i + 1] * fx) * (1 - fy) + (arr[i + AW] * (1 - fx) + arr[i + AW + 1] * fx) * fy;
+      };
+      const grid = (pitch, out) => {
+        let k = 0;
+        for (let gy = 0, y = pitch / 2; y < AH; gy++, y += pitch) {
+          for (let gx = 0, x = pitch / 2; x < AW; gx++, x += pitch) {
+            const jx = x + (rnd() - 0.5) * 0.2 * pitch, jy = y + (rnd() - 0.5) * 0.2 * pitch;
+            if (at(weight, jx, jy) > (BAYER[(gy & 3) * 4 + (gx & 3)] + 0.5) / 16) {
+              k++;
+              if (out) out.push([jx / AW, jy / AH, at(bright, jx, jy)]);
+            }
+          }
+        }
+        return k;
+      };
+      // pick the pitch that gives (just over) n points
+      let pitch = Math.sqrt(total / n);
+      for (let k = 0; k < 3; k++) pitch *= Math.sqrt(Math.max(1, grid(pitch)) / n) * (k === 2 ? 0.995 : 1);
+      const pts = [];
+      grid(pitch, pts);
+      // exactly n: drop random extras, or add near-copies of bright dots
+      while (pts.length > n) { const k = Math.floor(rnd() * pts.length); pts[k] = pts[pts.length - 1]; pts.pop(); }
+      const base = pts.length;
+      if (!base) throw new Error('cine-particles: no person found in the photo');
+      for (let k = 0; pts.length < n; k++) {
+        const p = pts[Math.floor(rnd() * base)];
+        if (p[2] < 0.35 && k < n * 8) continue;
+        pts.push([p[0] + (rnd() - 0.5) * pitch / AW, p[1] + (rnd() - 0.5) * pitch / AH, p[2]]);
+      }
+
+      // 6. Gather order: the face first, then outward; bright dots a little earlier
+      const cx = 0.5, cy = (frame.crown + frame.chin) / 2, aspect = AW / AH;
+      let dMax = 1e-3;
+      const dist = pts.map((p) => { const d = Math.hypot((p[0] - cx) * aspect, p[1] - cy); dMax = Math.max(dMax, d); return d; });
+      const data = new Float32Array(n * 4);
+      for (let k = 0; k < n; k++) {
+        const p = pts[k];
+        data[k * 4] = p[0];
+        data[k * 4 + 1] = p[1];
+        data[k * 4 + 2] = p[2];
+        data[k * 4 + 3] = Math.min(1, 0.55 * dist[k] / dMax + 0.3 * rnd() + 0.15 * (1 - p[2]));
+      }
+      return { data, spacing: pitch / AH };
+    }
+
+    return { random, sample, size: 320 };
+  }
+
+  // Runs inside the worker: pure arithmetic on the pixels (no canvas, so it never waits for the GPU)
+  function portraitWorker() {
+    const kit = portraitKit(); // eslint-disable-line no-undef
+    self.onmessage = (e) => {
+      const { px, AW, AH, n, frame } = e.data;
+      try {
+        const r = kit.sample(px, AW, AH, n, frame);
+        self.postMessage({ ok: true, data: r.data, spacing: r.spacing }, [r.data.buffer]);
+      } catch (err) {
+        self.postMessage({ ok: false });
+      }
+      self.close();
     };
   }
 
-  // Particle "genes": 12 floats each (aA, aB, aC)
-  function buildParticles(n) {
-    const rnd = random(0x5eed2026);
-    const data = new Float32Array(n * 12);
-    let i = 0;
-    const put = (dx, dy, dz, dist, drag, life, size, bright, s0, s1, cls, tw) => {
-      const o = i * 12;
-      data[o] = dx; data[o + 1] = dy; data[o + 2] = dz; data[o + 3] = dist;
-      data[o + 4] = drag; data[o + 5] = life; data[o + 6] = size; data[o + 7] = bright;
-      data[o + 8] = s0; data[o + 9] = s1; data[o + 10] = cls; data[o + 11] = tw;
-      i++;
-    };
-    const sphere = () => {
-      const z = rnd() * 2 - 1, a = rnd() * TAU, s = Math.sqrt(1 - z * z);
-      return [s * Math.cos(a), s * Math.sin(a), z];
-    };
-    const toward = (x, y, z) => { const d = Math.hypot(x, y, z) || 1e-3; return [x / d, y / d, z / d, d]; };
-    const rate = (lo, hi) => Math.round((lo + rnd() * (hi - lo)) * 100) / 100; // multiple of 0.01 rad/s
+  const kit = portraitKit();
 
-    // hot core and lens flare
-    [[30, 1.0], [62, 0.5], [115, 0.24], [200, 0.11]].forEach(([size, b]) => put(0, 0, 0, 0, 1, 1.2, size, b, rnd(), rnd(), 0, 0));
-    put(0, 0, 0, 0, 1, 2, 1.3, 0.75, 0.5, 0.5, 5, 0);
-    put(0, 0, 0, 0, 1, 2, 9, 0.16, 0.5, 0.5, 5, 0);
-
-    const rest = n - i;
-    const nBokeh = Math.min(90, Math.round(rest * 0.008));
-    const nStars = Math.round(rest * 0.22);
-    const nSparks = Math.round(rest * 0.26);
-    const nDust = rest - nBokeh - nStars - nSparks;
-
-    // sparks: fast, thin, short-lived; most fly off screen
-    for (let j = 0; j < nSparks; j++) {
-      const [x, y, z] = sphere();
-      put(x, y, z, 1.1 + 3.4 * Math.pow(rnd(), 0.75), 1.5 + 2 * rnd(), 0.35 + 1.25 * Math.pow(rnd(), 1.6),
-        0.5 + 0.9 * Math.pow(rnd(), 3), 0.55 + 0.75 * rnd(), rnd(), rnd(), 1, 0);
+  // Free-flight "genes" (aF, aM: 8 floats) for every particle, and the stars' targets
+  function buildGenes(n, stars) {
+    const rnd = kit.random(0x5eed2026);
+    const genes = new Float32Array((n + stars) * 8);
+    const starT = new Float32Array(stars * 4);
+    for (let i = 0; i < n + stars; i++) {
+      const o = i * 8;
+      genes[o] = rnd() * 2 - 1;       // rest position: anywhere on the screen
+      genes[o + 1] = rnd() * 2 - 1;
+      genes[o + 2] = rnd();            // depth
+      genes[o + 3] = rnd();
+      genes[o + 4] = rnd() * TAU;      // drift direction
+      genes[o + 5] = rnd();            // drift speed
+      genes[o + 6] = rnd();
+      genes[o + 7] = rnd();
     }
-    // dust: a dense, slower cloud that billows and slowly dissolves (a few large soft puffs give it volume)
-    for (let j = 0; j < nDust; j++) {
-      const [x, y, z] = sphere();
-      const puff = rnd() < 0.06;
-      put(x, y, z, 0.06 + 1.5 * Math.pow(rnd(), 1.6), 2 + 3 * rnd(), 1.6 + 3.8 * Math.pow(rnd(), 1.2),
-        puff ? 5 + 9 * rnd() : 0.55 + 1.5 * Math.pow(rnd(), 3),
-        puff ? 0.05 + 0.06 * rnd() : 0.35 + 1.1 * Math.pow(rnd(), 2.5), rnd(), rnd(), 2, 0);
+    for (let k = 0; k < stars; k++) {
+      starT[k * 4] = rnd();
+      starT[k * 4 + 1] = rnd();
+      starT[k * 4 + 2] = 0.08 + 0.5 * Math.pow(rnd(), 3);
+      starT[k * 4 + 3] = -1;
     }
-    // stars: thrown out by the burst, they stay as a sparse, deep, twinkling field
-    for (let j = 0; j < nStars; j++) {
-      const a = rnd() * TAU, rr = 2.7 * Math.sqrt(rnd());
-      const [x, y, z, d] = toward(Math.cos(a) * rr, Math.sin(a) * rr * 0.75, -2.6 + 2.9 * rnd());
-      put(x, y, z, d, 0.9 + 1.7 * rnd(), 1000, 0.7 + 1.3 * Math.pow(rnd(), 3),
-        0.1 + 1.1 * Math.pow(rnd(), 4), rnd(), rnd(), 3, rate(0.6, 2.5));
-    }
-    // bokeh: a few out-of-focus specks close to the camera, for depth
-    for (let j = 0; j < nBokeh; j++) {
-      const a = rnd() * TAU, rr = 1.25 * Math.sqrt(rnd());
-      const [x, y, z, d] = toward(Math.cos(a) * rr * 1.2, Math.sin(a) * rr * 0.8, 0.35 + 1.25 * rnd());
-      const stays = rnd() < 0.45;
-      put(x, y, z, d, 0.7 + 0.9 * rnd(), stays ? 1000 : 1.8 + 2.6 * rnd(), 1.4 + 2.2 * rnd(),
-        stays ? 0.035 + 0.045 * rnd() : 0.08 + 0.12 * rnd(), rnd(), rnd(), 4, rate(0.2, 0.6));
-    }
-    return data;
+    return { genes, starT };
   }
 
   function createCineParticles(canvas, options) {
     const opts = options || {};
-    const fail = { ok: false, count: 0, software: false };
+    const fail = { ok: false, count: 0, software: false, ready: Promise.resolve(false) };
     if (!canvas || !canvas.getContext) return fail;
 
     const attrs = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'default' };
@@ -301,13 +485,19 @@ void main() {
 
     const mobile = typeof opts.mobile === 'boolean' ? opts.mobile
       : (Math.min(window.innerWidth, window.screen ? screen.width : Infinity) < 768 || matchMedia('(pointer: coarse)').matches);
-    let count = opts.count || (mobile ? 6000 : 14000);
-    if (software) count = Math.min(count, 2500);
+    let count = opts.count || (mobile ? 7000 : 14000);
+    if (software) count = Math.min(count, 3500);
+    const stars = Math.round(count * 0.06);
+    const total = count + stars;
     const dprCap = software ? 1 : 2;
     const pixelBudget = mobile ? 2.6e6 : 4.6e6;   // keeps huge high-DPI screens cheap
-    const data = buildParticles(count);
+    const { genes, starT } = buildGenes(count, stars);
+    const targets = new Float32Array(total * 4);
+    targets.set(starT, count * 4);
 
-    const state = { age: -1, time: 0, zoom: 0, px: 0, py: 0, ps: 0, intensity: 1 };
+    const state = { release: -1, gather: -1, scatter: 0, stars: 0, time: 0, px: 0, py: 0, ps: 0, intensity: 1 };
+    const layout = { ox: 0, oy: 0, ow: 1, oh: 1, x: 0, y: 0, w: 1, h: 1 };
+    let spacing = 0.006;
     let res = null;     // GL resources
     let lost = false;
     let dpr = 1;
@@ -316,11 +506,6 @@ void main() {
       const s = gl.createShader(type);
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) {
-        const msg = gl.getShaderInfoLog(s);
-        gl.deleteShader(s);
-        throw new Error('cine-particles shader: ' + msg);
-      }
       return s;
     }
 
@@ -328,13 +513,13 @@ void main() {
       const isGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
       let divisor, drawInstanced;
       if (isGL2) {
-        divisor = (loc, n) => gl.vertexAttribDivisor(loc, n);
-        drawInstanced = (n) => gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+        divisor = (loc, k) => gl.vertexAttribDivisor(loc, k);
+        drawInstanced = (k) => gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, k);
       } else {
         const ext = gl.getExtension('ANGLE_instanced_arrays');
         if (!ext) throw new Error('cine-particles: no instancing');
-        divisor = (loc, n) => ext.vertexAttribDivisorANGLE(loc, n);
-        drawInstanced = (n) => ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, n);
+        divisor = (loc, k) => ext.vertexAttribDivisorANGLE(loc, k);
+        drawInstanced = (k) => ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, k);
       }
 
       const vs = compile(gl.VERTEX_SHADER, VERT);
@@ -344,11 +529,21 @@ void main() {
       gl.attachShader(prog, fs);
       gl.bindAttribLocation(prog, 0, 'aCorner');   // attribute 0 must be a per-vertex attribute
       gl.linkProgram(prog);
+      // with KHR_parallel_shader_compile the driver links in the background; the status is read on first use
+      const parallel = gl.getExtension('KHR_parallel_shader_compile');
+      res = { prog, vs, fs, divisor, drawInstanced, parallel, linked: false };
+    }
+
+    // Finishes the setup once the program has linked (never blocks while the driver is still compiling)
+    function finish(force) {
+      if (!res || res.linked) return !!res;
+      const { prog, vs, fs, parallel } = res;
+      if (!force && parallel && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) return false;
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error('cine-particles: ' + (gl.getShaderInfoLog(vs) || '') + (gl.getShaderInfoLog(fs) || '') + gl.getProgramInfoLog(prog));
+      }
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) {
-        throw new Error('cine-particles link: ' + gl.getProgramInfoLog(prog));
-      }
       gl.useProgram(prog);
 
       const corners = gl.createBuffer();
@@ -357,29 +552,47 @@ void main() {
       const locCorner = gl.getAttribLocation(prog, 'aCorner');
       gl.enableVertexAttribArray(locCorner);
       gl.vertexAttribPointer(locCorner, 2, gl.FLOAT, false, 0, 0);
-      divisor(locCorner, 0);
+      res.divisor(locCorner, 0);
 
-      const genes = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, genes);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      ['aA', 'aB', 'aC'].forEach((name, k) => {
+      const geneBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, geneBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, genes, gl.STATIC_DRAW);
+      ['aF', 'aM'].forEach((name, k) => {
         const loc = gl.getAttribLocation(prog, name);
         gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 48, k * 16);
-        divisor(loc, 1);
+        gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 32, k * 16);
+        res.divisor(loc, 1);
       });
 
+      const targetBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, targetBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, targets, gl.DYNAMIC_DRAW);
+      const locT = gl.getAttribLocation(prog, 'aT');
+      gl.enableVertexAttribArray(locT);
+      gl.vertexAttribPointer(locT, 4, gl.FLOAT, false, 16, 0);
+      res.divisor(locT, 1);
+
       const u = {};
-      ['uView', 'uDpr', 'uAge', 'uTime', 'uZoom', 'uPointer', 'uIntensity'].forEach((name) => {
-        u[name] = gl.getUniformLocation(prog, name);
-      });
+      ['uView', 'uDpr', 'uTime', 'uRelease', 'uGather', 'uScatter', 'uStars', 'uIntensity', 'uRect', 'uOrigin', 'uDot', 'uPointer']
+        .forEach((name) => { u[name] = gl.getUniformLocation(prog, name); });
 
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);       // light adds up
       gl.clearColor(0, 0, 0, 0);
-      res = { prog, corners, genes, u, drawInstanced };
+      Object.assign(res, { corners, geneBuf, targetBuf, u, linked: true });
+      // one invisible draw, so the driver finishes its work long before the first visible frame
+      gl.uniform2f(u.uView, Math.max(1, canvas.width), Math.max(1, canvas.height));
+      gl.uniform1f(u.uIntensity, 0);
+      res.drawInstanced(total);
+      return true;
+    }
+
+    function uploadTargets() {
+      if (!res || !res.linked || lost) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, res.targetBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, targets);
     }
 
     function resize() {
@@ -393,26 +606,48 @@ void main() {
       }
     }
 
-    function render() {
+    let blank = false; // the canvas is known to be empty
+    function render(force) {
       if (lost || !res) return;
+      const empty = state.release < 0 && state.stars <= 0;
+      if (empty && !force) {
+        // nothing to draw: clear once, and do not touch the program (asking whether it has
+        // finished compiling can block until it has)
+        if (!blank) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT); blank = true; }
+        return;
+      }
+      try {
+        if (!finish(force)) return;
+      } catch (e) {
+        lost = true;
+        return;
+      }
       const w = canvas.width, h = canvas.height;
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      if (state.age < 0) return;
+      blank = empty;
+      if (empty) return;
+      // CSS px from the canvas top-left (y down) -> device px from the centre (y up)
+      const sx = w / Math.max(1, canvas.clientWidth), sy = h / Math.max(1, canvas.clientHeight);
       const u = res.u;
       gl.uniform2f(u.uView, w, h);
       gl.uniform1f(u.uDpr, dpr);
-      gl.uniform1f(u.uAge, Math.min(state.age, 600));
       gl.uniform1f(u.uTime, state.time % PERIOD);
-      gl.uniform1f(u.uZoom, state.zoom);
-      gl.uniform3f(u.uPointer, state.px, state.py, state.ps);
+      gl.uniform1f(u.uRelease, Math.min(state.release, 600));
+      gl.uniform1f(u.uGather, Math.min(state.gather, 600));
+      gl.uniform1f(u.uScatter, state.scatter);
+      gl.uniform1f(u.uStars, state.stars);
       gl.uniform1f(u.uIntensity, state.intensity);
-      res.drawInstanced(count);
+      gl.uniform4f(u.uRect, (layout.x + layout.w / 2) * sx - w / 2, h / 2 - (layout.y + layout.h / 2) * sy, layout.w * sx, layout.h * sy);
+      gl.uniform4f(u.uOrigin, layout.ox * sx - w / 2, h / 2 - layout.oy * sy, layout.ow / 2 * sx, layout.oh / 2 * sy);
+      gl.uniform1f(u.uDot, spacing * layout.h * sy);
+      gl.uniform3f(u.uPointer, state.px, state.py, state.ps);
+      res.drawInstanced(total);
     }
 
     function onLost(e) { e.preventDefault(); lost = true; res = null; }
     function onRestored() {
-      try { init(); lost = false; resize(); render(); } catch (e) { lost = true; }
+      try { lost = false; init(); finish(true); uploadTargets(); resize(); render(); } catch (e) { lost = true; }
     }
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
@@ -426,43 +661,118 @@ void main() {
     }
     resize();
 
+    // Load the photo and turn it into particle targets. The browser decodes and shrinks it off
+    // the main thread; reading the small result is about a millisecond; the sampling arithmetic
+    // runs in a worker (or, where workers are unavailable, here when the page is idle).
+    const frame = Object.assign({ crown: 0.15, chin: 0.64 }, opts.portrait || {});
+    let aspect = 0;
+    let startSampling = null;
+    const ready = new Promise((resolve) => {
+      if (!frame.src) { resolve(false); return; }
+      const done = (r) => {
+        targets.set(r.data, 0);
+        spacing = r.spacing;
+        uploadTargets();
+        resolve(true);
+      };
+      const sampleHere = (px, AW, AH) => {
+        const go = () => {
+          try { done(kit.sample(px, AW, AH, count, frame)); } catch (e) { resolve(false); }
+        };
+        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 400 }); else setTimeout(go, 0);
+      };
+      const sample = (px, AW, AH) => {
+        let worker = null, url = '';
+        try {
+          url = URL.createObjectURL(new Blob(['const portraitKit = ' + portraitKit + ';\n(' + portraitWorker + ')();'], { type: 'text/javascript' }));
+          worker = new Worker(url);
+        } catch (e) {
+          if (url) URL.revokeObjectURL(url);
+          sampleHere(px, AW, AH);
+          return;
+        }
+        worker.onmessage = (e) => { URL.revokeObjectURL(url); if (e.data && e.data.ok) done(e.data); else sampleHere(px, AW, AH); };
+        worker.onerror = (e) => { e.preventDefault(); URL.revokeObjectURL(url); sampleHere(px, AW, AH); };
+        worker.postMessage({ px, AW, AH, n: count, frame: { crown: frame.crown, chin: frame.chin } });
+      };
+      // Reading the pixels copies the shrunk photo out of GPU memory, which waits for the GPU:
+      // instant when it is idle, slow while it is busy (on a first visit it is busy for a moment
+      // preparing the page). So by default this starts at once, and with { defer: true } the
+      // caller chooses a calm moment with sample().
+      startSampling = () => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = async () => {
+          try {
+            if (img.decode) await img.decode().catch(() => {});
+            aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+            const AW = kit.size, AH = Math.max(1, Math.round(AW / aspect));
+            let small = null;
+            try { small = await createImageBitmap(img, { resizeWidth: AW, resizeHeight: AH, resizeQuality: 'high' }); } catch (e) { /* draw the photo itself */ }
+            const cv = document.createElement('canvas');
+            cv.width = AW; cv.height = AH;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(small || img, 0, 0, AW, AH);
+            if (small && small.close) small.close();
+            sample(ctx.getImageData(0, 0, AW, AH).data, AW, AH);
+          } catch (e) {
+            resolve(false);
+          }
+        };
+        img.onerror = () => resolve(false);
+        img.src = frame.src;
+      };
+    });
+    const sampleOnce = () => { if (startSampling) { const s = startSampling; startSampling = null; s(); } };
+    if (!frame.defer) sampleOnce();
+
     const clamp01 = (v) => Math.max(0, Math.min(1, +v || 0));
-    return {
+    const api = {
       ok: true,
       count,
       software,
-      setAge(s) { state.age = +s || 0; },
+      ready,
+      sample: sampleOnce,                // start sampling the photo (when created with portrait.defer)
+      get spacing() { return spacing; },
+      get aspect() { return aspect; },   // photo width / height (0 until it has loaded)
+      setRelease(s) { state.release = +s || 0; },
+      setGather(s) { state.gather = +s || 0; },
+      setScatter(x) { state.scatter = clamp01(x); },
+      setStars(a) { state.stars = clamp01(a); },
       setTime(s) { state.time = Math.max(0, +s || 0); },
-      setZoom(z) { state.zoom = clamp01(z); },
       setPointer(x, y, s) {
         state.px = Math.max(-1.5, Math.min(1.5, +x || 0));
         state.py = Math.max(-1.5, Math.min(1.5, +y || 0));
         state.ps = clamp01(s);
       },
       setIntensity(a) { state.intensity = clamp01(a); },
-      // one invisible draw so shader compilation never stalls the first visible frame
-      warmUp() {
-        const keep = Object.assign({}, state);
-        state.age = 0.5; state.intensity = 0;
-        render();
-        Object.assign(state, keep);
-        render();
+      setLayout(l) {
+        if (l.origin) Object.assign(layout, { ox: l.origin.x, oy: l.origin.y, ow: l.origin.w, oh: l.origin.h });
+        if (l.portrait) Object.assign(layout, { x: l.portrait.x, y: l.portrait.y, w: l.portrait.w, h: l.portrait.h });
       },
+      // finish compiling now (blocking) and draw the current state; for a still frame that is needed at once
+      warmUp() { render(true); },
       resize,
-      render,
+      render() { render(false); },
       destroy() {
         canvas.removeEventListener('webglcontextlost', onLost);
         canvas.removeEventListener('webglcontextrestored', onRestored);
         if (res && !gl.isContextLost()) {
-          gl.deleteBuffer(res.corners);
-          gl.deleteBuffer(res.genes);
+          if (res.linked) {
+            gl.deleteBuffer(res.corners);
+            gl.deleteBuffer(res.geneBuf);
+            gl.deleteBuffer(res.targetBuf);
+          }
           gl.deleteProgram(res.prog);
         }
         res = null;
         lost = true;
       },
     };
+    return api;
   }
 
+  createCineParticles.GATHER_TIME = GATHER_TIME;
   window.createCineParticles = createCineParticles;
 })();
