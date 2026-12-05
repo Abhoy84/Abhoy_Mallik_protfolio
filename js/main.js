@@ -1,6 +1,6 @@
 /* =========================================================
-   main.js: theme, recruiter mode, clocks, dialogs, counters,
-   frame chart, FPS meter, Dynamic Island, contact form.
+   main.js: recruiter mode, dialogs, counters, frame chart,
+   FPS meter, contact form, project carousel.
    Every feature is optional: the page works without JS.
    ========================================================= */
 (() => {
@@ -23,23 +23,6 @@
     }
   };
 
-  /* ---------- Theme ---------- */
-  const themeBtn = $('#theme-toggle');
-  function syncThemeButton() {
-    const dark = root.dataset.theme === 'dark';
-    themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    themeBtn.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
-  }
-  themeBtn.addEventListener('click', () => {
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    withTransition(() => {
-      root.dataset.theme = next;
-      store.set('theme', next);
-      syncThemeButton();
-    });
-  });
-  syncThemeButton();
-
   /* ---------- Recruiter mode ---------- */
   const recruiter = $('#recruiter');
   recruiter.checked = root.hasAttribute('data-recruiter');
@@ -51,37 +34,11 @@
   });
   $$('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
 
-  /* ---------- Clocks (status bar, menu bar, taskbar) ---------- */
-  function tick() {
-    const now = new Date();
-    const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const long = now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + '  ' + time;
-    $$('[data-clock="short"]').forEach((el) => { el.textContent = time.replace(/\s?[AP]M$/i, ''); });
-    $$('[data-clock="long"]').forEach((el) => { el.textContent = long; });
-    $$('[data-clock="tray"]').forEach((el) => { el.textContent = time; });
-  }
-  tick();
-  setInterval(tick, 15000);
-
-  /* ---------- Dynamic Island ---------- */
-  const island = $('.island');
-  if (island) {
-    island.addEventListener('click', () => {
-      const open = island.getAttribute('aria-expanded') === 'true';
-      island.setAttribute('aria-expanded', String(!open));
-    });
-    document.addEventListener('click', (e) => {
-      if (!island.contains(e.target)) island.setAttribute('aria-expanded', 'false');
-    });
-  }
-
   /* ---------- Case study dialogs ---------- */
-  const startMenu = $('#start-menu');
   $$('[data-open]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const dialog = document.getElementById(btn.dataset.open);
       if (!dialog) return;
-      if (startMenu && startMenu.matches(':popover-open')) startMenu.hidePopover();
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
     });
@@ -90,9 +47,6 @@
     // Close when clicking the dimmed backdrop
     dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
   });
-  if (startMenu) {
-    $$('a', startMenu).forEach((a) => a.addEventListener('click', () => startMenu.hidePopover()));
-  }
 
   /* ---------- Active section in the dock ---------- */
   const navLinks = $$('.dock__item');

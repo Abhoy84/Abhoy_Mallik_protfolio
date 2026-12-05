@@ -4,8 +4,7 @@
    1. Headings flip in letter by letter when they scroll into view.
    2. Cards get a light that follows the cursor; project cards tilt.
    3. Primary buttons lean toward the cursor.
-   Mouse and pen only, off with "reduce motion", and only while the
-   Cinema skin is active. Without this file the page just shows its
+   Mouse and pen only, off with "reduce motion" and in recruiter mode. Without this file the page just shows its
    plain, finished state.
    ========================================================= */
 (() => {
@@ -79,7 +78,6 @@
     document.querySelectorAll(HEADINGS).forEach(split);
   }
   activate();
-  document.addEventListener('platformchange', () => requestAnimationFrame(activate));
 
   /* ---------- 2 and 3. Spotlight, tilt, magnetic buttons ---------- */
   const SPOT = '.panel, .app-card, .role-card, .notif__inner, .stat, .skill-group, .track, .link-card, .contact__form, .fact, .frames-panel, .case__results div';

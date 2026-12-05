@@ -18,7 +18,7 @@
 
   /* Hide decoration and playful UI */
   :root:is([data-recruiter], :has(#recruiter:checked)) :is(
-    .sysbar, .island, .dock, .home-indicator, .fab, .window__bar, .switcher,
+    .dock, .window__bar,
     .ide, .frames-panel, .arch3d, .bloc, .pipeline, .legend, .yaml, .status-badge, .footer__tip
   ) { display: none; }
 
@@ -61,8 +61,8 @@
     :root { --surface: #fff; --surface-solid: #fff; --surface-2: #fff; --text: #000; --muted: #333; --border: #ccc; --sysbar-h: 0px; --dock-h: 0px; }
     body { padding: 0; background: #fff; font-size: 10.5pt; }
     body::before { display: none; }
-    .sysbar, .island, .dock, .home-indicator, .fab, .controls, .window__bar, .ide, .frames-panel,
-    .arch3d, .bloc, .pipeline, .legend, .yaml, .contact__form, .recruiter-note, .toast, .fps,
+    .dock, .controls, .window__bar, .ide, .frames-panel,
+    .arch3d, .bloc, .pipeline, .legend, .yaml, .contact__form, .recruiter-note, .fps,
     .status-badge, .hero__cta, .app-card__foot .btn, .footer__tip, dialog, [popover], .skip-link { display: none !important; }
     main { width: 100%; gap: 10pt; }
     .carousel__bar, .carousel__progress { display: none !important; }

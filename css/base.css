@@ -209,11 +209,6 @@
 
 @layer utilities {
   [hidden] { display: none; }
-  html:not([data-platform="macos"]) .only-mac { display: none; }
-  html:not([data-platform="windows"]) .only-win { display: none; }
-  html:not([data-platform="android"]) .only-android { display: none; }
-  html:not([data-platform="ios"]) .only-ios { display: none; }
-  html:not([data-platform="android"]):not([data-platform="ios"]) .only-phone { display: none; }
   @media (max-width: 560px) { .hide-sm { display: none; } }
 }
 

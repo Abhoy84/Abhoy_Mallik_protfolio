@@ -8,7 +8,7 @@
    2. Drives the WebGL particle field (js/cine-particles.js).
    3. Hero behaviour: phone menu, pointer interaction, the portrait
       scattering on scroll, pausing when off-screen, hiding the
-      platform chrome at the top.
+      dock at the top.
    Every part is optional: if this file or GSAP fails to load,
    the hero simply shows in its final state (see css/cinematic.css).
    ========================================================= */

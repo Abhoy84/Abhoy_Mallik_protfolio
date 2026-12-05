@@ -8,7 +8,7 @@
   <meta name="description"
     content="Flutter developer in Kolkata shipping 35+ white-label apps to Google Play, the App Store, Microsoft Store and macOS for 20,000+ active users. Bloc, GetX, Firebase, CI/CD and clean architecture.">
   <meta name="author" content="Abhoy Mallik">
-  <meta name="theme-color" content="#0B2545">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 
   <!-- Social sharing preview (LinkedIn, WhatsApp, X) -->
@@ -36,21 +36,11 @@
 }
 </script>
 
-  <!-- Set platform, theme and recruiter mode before first paint (no flash) -->
+  <!-- Recruiter mode before first paint (no flash) -->
   <script>
     (function () {
-      var d = document.documentElement, P = ['cinema', 'android', 'ios', 'windows', 'macos'], p, t, r;
-      try { p = new URLSearchParams(location.search).get('platform'); } catch (e) { }
-      try {
-        if (P.indexOf(p) < 0) p = localStorage.getItem('platform');
-        t = localStorage.getItem('theme');
-        r = localStorage.getItem('recruiter');
-      } catch (e) { }
-      if (P.indexOf(p) < 0) p = 'cinema'; // the default look; the four platform skins are one click away
-      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      d.setAttribute('data-platform', p);
-      d.setAttribute('data-theme', t);
-      if (p === 'cinema') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
+      var d = document.documentElement, r;
+      try { r = localStorage.getItem('recruiter'); } catch (e) { }
       if (r === '1') d.setAttribute('data-recruiter', '');
       d.className += ' js';
     })();
@@ -84,21 +74,20 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="css/tokens.css?v=4">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/platforms.css?v=4">
-  <link rel="stylesheet" href="css/sections.css?v=4">
-  <link rel="stylesheet" href="css/recruiter.css?v=4">
-  <link rel="stylesheet" href="css/cinematic.css?v=6">
-  <link rel="stylesheet" href="css/cinema.css?v=2">
+  <link rel="stylesheet" href="css/tokens.css?v=5">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/platforms.css?v=5">
+  <link rel="stylesheet" href="css/sections.css?v=5">
+  <link rel="stylesheet" href="css/recruiter.css?v=5">
+  <link rel="stylesheet" href="css/cinematic.css?v=7">
+  <link rel="stylesheet" href="css/cinema.css?v=3">
 
   <script src="js/vendor/gsap.min.js?v=3.15.1" defer></script>
   <script src="js/cine-particles.js?v=7" defer></script>
-  <script src="js/cinematic.js?v=6" defer></script>
-  <script src="js/platform-switch.js?v=5" defer></script>
-  <script src="js/hot-reload.js?v=6" defer></script>
-  <script src="js/main.js?v=4" defer></script>
-  <script src="js/cinema.js?v=1" defer></script>
+  <script src="js/cinematic.js?v=7" defer></script>
+  <script src="js/hot-reload.js?v=7" defer></script>
+  <script src="js/main.js?v=5" defer></script>
+  <script src="js/cinema.js?v=2" defer></script>
 </head>
 
 <body>
@@ -135,37 +124,12 @@
       <rect x="3" y="5" width="18" height="14" rx="2.5" />
       <path d="M3.5 7l8.5 6 8.5-6" />
     </symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24">
-      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
-    </symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-    </symbol>
     <symbol id="i-download" viewBox="0 0 24 24">
       <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />
     </symbol>
     <symbol id="i-link" viewBox="0 0 24 24">
       <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
       <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-    </symbol>
-    <symbol id="i-start" viewBox="0 0 24 24">
-      <rect x="3" y="3" width="8" height="8" rx="1.2" />
-      <rect x="13" y="3" width="8" height="8" rx="1.2" />
-      <rect x="3" y="13" width="8" height="8" rx="1.2" />
-      <rect x="13" y="13" width="8" height="8" rx="1.2" />
-    </symbol>
-    <symbol id="i-wifi" viewBox="0 0 24 24">
-      <path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" />
-      <circle cx="12" cy="19" r="1" />
-    </symbol>
-    <symbol id="i-battery" viewBox="0 0 28 24">
-      <rect x="1.5" y="6" width="22" height="12" rx="3.5" />
-      <rect x="4" y="8.5" width="15" height="7" rx="1.5" class="fill" />
-      <path d="M26 10v4" />
-    </symbol>
-    <symbol id="i-signal" viewBox="0 0 24 24">
-      <path d="M4 20v-3M9 20v-6M14 20v-9M19 20V5" />
     </symbol>
     <symbol id="i-gauge" viewBox="0 0 24 24">
       <path d="M4.5 18a9 9 0 1 1 15 0" />
@@ -234,71 +198,16 @@
     </div>
   </section>
 
-  <!-- ============ System bar (decorative, changes per platform) ============ -->
-  <div class="sysbar" aria-hidden="true" style="view-transition-name: sysbar">
-    <div class="sysbar__left">
-      <span class="only-phone" data-clock="short">9:41</span>
-      <span class="only-mac sysbar__logo">&#9670;</span>
-      <span class="only-mac sysbar__app">Portfolio</span>
-      <span class="only-mac sysbar__menu">File</span>
-      <span class="only-mac sysbar__menu">Edit</span>
-      <span class="only-mac sysbar__menu">View</span>
-      <span class="only-mac sysbar__menu">Window</span>
-      <span class="only-mac sysbar__menu">Help</span>
-    </div>
-    <div class="sysbar__right">
-      <svg class="only-phone">
-        <use href="#i-signal" />
-      </svg>
-      <svg>
-        <use href="#i-wifi" />
-      </svg>
-      <svg class="sysbar__battery">
-        <use href="#i-battery" />
-      </svg>
-      <span class="only-mac" data-clock="long"></span>
-    </div>
-  </div>
-
-  <!-- iOS Dynamic Island (interactive) -->
-  <button class="island only-ios" type="button" aria-expanded="false" aria-controls="island-content"
-    style="view-transition-name: island">
-    <span class="sr-only">Show what I'm building right now</span>
-    <span class="island__content" id="island-content">
-      <span class="island__icon" aria-hidden="true">DTH</span>
-      <span class="island__text">
-        <strong>Shipping DTH LMS Pro</strong>
-        <span>Android &#10003; &middot; iOS &#10003; &middot; Windows &#10003; &middot; macOS &#10003;</span>
-      </span>
-      <span class="island__ring" aria-hidden="true"></span>
-    </span>
-  </button>
-
   <!-- ============ Controls ============ -->
-  <header class="controls" style="view-transition-name: controls">
+  <header class="controls">
     <a class="brand" href="#top" aria-label="Abhoy Mallik, back to top"><span class="brand__mark"
         aria-hidden="true">AM</span></a>
-
-    <fieldset class="switcher">
-      <legend class="sr-only">Choose a platform style for this portfolio</legend>
-      <label><input type="radio" name="platform" value="cinema"><span>Cinema</span></label>
-      <label><input type="radio" name="platform" value="android"><span>Android</span></label>
-      <label><input type="radio" name="platform" value="ios"><span>iOS</span></label>
-      <label><input type="radio" name="platform" value="windows"><span>Windows</span></label>
-      <label><input type="radio" name="platform" value="macos"><span>macOS</span></label>
-    </fieldset>
 
     <label class="toggle" title="Recruiter mode: a clean, printable one-page view">
       <input type="checkbox" id="recruiter" role="switch">
       <span class="toggle__track" aria-hidden="true"></span>
       <span class="toggle__label">Recruiter<span class="hide-sm"> mode</span></span>
     </label>
-
-    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark theme">
-      <svg aria-hidden="true">
-        <use href="#i-moon" />
-      </svg>
-    </button>
   </header>
 
   <main id="main">
@@ -339,11 +248,9 @@
         </div>
       </div>
 
-      <div class="window ide" style="view-transition-name: ide">
+      <div class="window ide">
         <div class="window__bar" aria-hidden="true">
-          <span class="lights only-mac"><i></i><i></i><i></i></span>
           <span class="window__label">portfolio &mdash; lib/main.dart</span>
-          <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
         </div>
 
         <div class="ide__grid">
@@ -394,13 +301,8 @@
           </div>
 
           <div class="preview">
-            <div class="device" style="view-transition-name: device">
+            <div class="device">
               <div class="device__notch" aria-hidden="true"></div>
-              <div class="device__bar" aria-hidden="true">
-                <span class="lights only-mac"><i></i><i></i><i></i></span>
-                <span>ProfileCard</span>
-                <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
-              </div>
               <div class="device__screen">
                 <article class="profile-card" id="profile-card" aria-label="Live preview of the profile card">
                   <div class="profile-card__avatar" aria-hidden="true">AM</div>
@@ -418,7 +320,7 @@
                     <li class="ok">Windows</li>
                     <li class="ok">macOS</li>
                   </ul>
-                  <p class="profile-card__device" data-device-name>Running on Windows</p>
+                  <p class="profile-card__device" >Built with Flutter</p>
                 </article>
               </div>
             </div>
@@ -439,11 +341,9 @@
 
     <!-- ===================== PROJECTS ===================== -->
     <section class="window section" id="projects" aria-labelledby="projects-title"
-      style="view-transition-name: w-projects">
+     >
       <div class="window__bar" aria-hidden="true">
-        <span class="lights only-mac"><i></i><i></i><i></i></span>
         <span class="window__label">Projects</span>
-        <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
       </div>
       <div class="window__body">
         <header class="section-head">
@@ -632,11 +532,9 @@
 
     <!-- ===================== EXPERIENCE ===================== -->
     <section class="window section" id="experience" aria-labelledby="experience-title"
-      style="view-transition-name: w-experience">
+     >
       <div class="window__bar" aria-hidden="true">
-        <span class="lights only-mac"><i></i><i></i><i></i></span>
         <span class="window__label">Experience</span>
-        <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
       </div>
       <div class="window__body">
         <header class="section-head">
@@ -783,11 +681,9 @@
     </section>
 
     <!-- ===================== DEPLOYMENT ===================== -->
-    <section class="window section" id="deploy" aria-labelledby="deploy-title" style="view-transition-name: w-deploy">
+    <section class="window section" id="deploy" aria-labelledby="deploy-title">
       <div class="window__bar" aria-hidden="true">
-        <span class="lights only-mac"><i></i><i></i><i></i></span>
         <span class="window__label">Release pipeline</span>
-        <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
       </div>
       <div class="window__body">
         <header class="section-head">
@@ -964,11 +860,9 @@
 
     <!-- ===================== RESULTS ===================== -->
     <section class="window section" id="results" aria-labelledby="results-title"
-      style="view-transition-name: w-results">
+     >
       <div class="window__bar" aria-hidden="true">
-        <span class="lights only-mac"><i></i><i></i><i></i></span>
         <span class="window__label">Performance</span>
-        <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
       </div>
       <div class="window__body">
         <header class="section-head">
@@ -1025,11 +919,9 @@
     </section>
 
     <!-- ===================== SKILLS ===================== -->
-    <section class="window section" id="skills" aria-labelledby="skills-title" style="view-transition-name: w-skills">
+    <section class="window section" id="skills" aria-labelledby="skills-title">
       <div class="window__bar" aria-hidden="true">
-        <span class="lights only-mac"><i></i><i></i><i></i></span>
         <span class="window__label">Skills &amp; architecture</span>
-        <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
       </div>
       <div class="window__body">
         <header class="section-head">
@@ -1224,11 +1116,9 @@
 
     <!-- ===================== CONTACT ===================== -->
     <section class="window section" id="contact" aria-labelledby="contact-title"
-      style="view-transition-name: w-contact">
+     >
       <div class="window__bar" aria-hidden="true">
-        <span class="lights only-mac"><i></i><i></i><i></i></span>
         <span class="window__label">New Message</span>
-        <span class="winctl only-win"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span>
       </div>
       <div class="window__body">
         <header class="section-head">
@@ -1283,16 +1173,10 @@
   <footer class="footer">
     <p>&copy; <span id="year">2026</span> Abhoy Mallik &middot; Built with HTML, CSS and a little JavaScript, designed
       like a Flutter app.</p>
-    <p class="footer__tip">Tip: add <code>?platform=ios</code> to the link to share a specific style.</p>
   </footer>
 
-  <!-- ============ Dock / taskbar / bottom navigation ============ -->
-  <nav class="dock" aria-label="Sections" style="view-transition-name: dock">
-    <button class="dock__start only-win" type="button" popovertarget="start-menu" aria-label="Open start menu">
-      <svg aria-hidden="true">
-        <use href="#i-start" />
-      </svg>
-    </button>
+  <!-- ============ Section navigation (floating dock) ============ -->
+  <nav class="dock" aria-label="Sections">
     <a class="dock__item" href="#top" style="--tile: linear-gradient(160deg,#5AC8FA,#0175C2)"><svg class="dock__icon"
         aria-hidden="true">
         <use href="#i-home" />
@@ -1321,49 +1205,7 @@
         class="dock__icon" aria-hidden="true">
         <use href="#i-mail" />
       </svg><span class="dock__label">Contact</span></a>
-    <span class="dock__tray only-win" aria-hidden="true"><svg>
-        <use href="#i-wifi" />
-      </svg><span data-clock="tray"></span></span>
   </nav>
-  <span class="home-indicator only-phone" aria-hidden="true"></span>
-
-  <!-- Android floating action button -->
-  <a class="fab only-android" href="#contact" aria-label="Contact me"><svg aria-hidden="true">
-      <use href="#i-mail" />
-    </svg></a>
-
-  <!-- Windows start menu -->
-  <div class="start-menu" id="start-menu" popover>
-    <p class="start-menu__search" aria-hidden="true">Search for apps, settings and documents</p>
-    <h2 class="start-menu__title">Pinned</h2>
-    <ul class="start-menu__grid" role="list">
-      <li><button type="button" data-open="case-dth" style="--app: linear-gradient(135deg,#0175C2,#13B9A5)"><span
-            class="app-icon" aria-hidden="true">DTH</span>DTH LMS Pro</button></li>
-      <li><button type="button" data-open="case-admin" style="--app: linear-gradient(135deg,#7C3AED,#DB2777)"><span
-            class="app-icon" aria-hidden="true">FA</span>Franchise Admin</button></li>
-      <li><button type="button" data-open="case-vs" style="--app: linear-gradient(135deg,#B45309,#F59E0B)"><span
-            class="app-icon" aria-hidden="true">VS</span>Valuation School</button></li>
-      <li><button type="button" data-open="case-ab" style="--app: linear-gradient(135deg,#BE123C,#F97316)"><span
-            class="app-icon" aria-hidden="true">AB</span>Ashwini Bajaj</button></li>
-      <li><button type="button" data-open="case-p2t" style="--app: linear-gradient(135deg,#0F766E,#0B2545)"><span
-            class="app-icon" aria-hidden="true">P2T</span>Peaks2Tails</button></li>
-      <li><a href="#deploy" style="--app: linear-gradient(135deg,#FDBA74,#EA580C)"><span class="app-icon"
-            aria-hidden="true"><svg>
-              <use href="#i-rocket" />
-            </svg></span>Deploy</a></li>
-      <li><a href="#contact" style="--app: linear-gradient(135deg,#67E8F9,#0891B2)"><span class="app-icon"
-            aria-hidden="true"><svg>
-              <use href="#i-mail" />
-            </svg></span>Contact</a></li>
-    </ul>
-    <div class="start-menu__foot">
-      <span class="start-menu__user"><span class="brand__mark" aria-hidden="true">AM</span> Abhoy Mallik</span>
-      <a class="btn btn--sm" href="assets/cv/Abhoy_Mallik_CV.pdf" download><svg aria-hidden="true">
-          <use href="#i-download" />
-        </svg> CV</a>
-    </div>
-  </div>
-
   <!-- ============ Stage popovers (deployment pipeline) ============ -->
   <div class="info-pop" id="pop-a1" popover>
     <h3>flutter build appbundle</h3>
@@ -1846,7 +1688,6 @@
   </dialog>
 
   <!-- ============ Live regions & overlays ============ -->
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="sr-only" id="sr-status" aria-live="polite"></p>
   <div class="fps" id="fps" hidden><span id="fps-value">60</span> fps</div>
 </body>

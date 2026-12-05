@@ -28,7 +28,7 @@
 ## 1. What this project is
 
 A personal portfolio website with one big idea: **"One Codebase, Four Platforms."**
-Just like a Flutter app, the same website re-skins itself to look like **Android, iOS, Windows or macOS**.
+The site is dark and cinematic from top to bottom: a particle-portrait intro, then silver headings, glass cards and scroll-driven motion.
 
 It is a static website: plain **HTML, CSS and a little JavaScript**.
 There is no framework, no `npm install` and no build step. You edit the files and push them, and GitHub Pages publishes the site.
@@ -40,9 +40,8 @@ There is no framework, no `npm install` and no build step. You edit the files an
 | Section | What it shows |
 |---|---|
 | **Landing hero (cinematic intro)** | A black, full-screen hero at the very top. On the first visit it plays a ~7.5 second intro: a glowing metallic **!** tips over and spills the letters of **ABHOY** in 3D, the name flips letter by letter into **PORTFOLIO**, the word settles low in the frame, thousands of WebGL particles burst out of it and float, then rush in and rebuild **a portrait made from my photo** behind the word, and the navigation fades in. The portrait tilts with the mouse and scatters as you scroll |
-| **Cinema skin (default look)** | Every section matches the landing hero: pure black, a drifting starfield, silver headings that flip in letter by letter, glass cards with a light that follows the mouse, project cards that tilt, a timeline that draws itself, a scrolling tech marquee, a floating dock and a scroll progress line. The four platform skins (Android, iOS, Windows, macOS) are one click away in the style switcher |
-| **Top controls** | Platform switcher (Android / iOS / Windows / macOS), Recruiter mode switch, light/dark theme button |
-| **Platform chrome** | macOS menu bar + dock (icons grow on hover), Windows taskbar + Start menu, Android status bar + bottom navigation + floating contact button, iOS status bar + Dynamic Island + tab bar |
+| **Cinema look** | Every section matches the landing hero: pure black, a drifting starfield, silver headings that flip in letter by letter, glass cards with a light that follows the mouse, project cards that tilt, a timeline that draws itself, a scrolling tech marquee, a floating dock and a scroll progress line. |
+| **Top controls** | A small pill with the logo and the Recruiter mode switch; a floating dock links to every section |
 | **Hero** | Name, role, key facts, and a working **Hot Reload editor**: edit the colour or greeting in the Dart code, press `r` and the profile card updates. `R` restarts. A terminal prints Flutter-style logs |
 | **Selected work** | Horizontal **carousel** of project cards (snap scrolling, arrows, mouse drag, progress bar). Each card opens a full **case study** pop-up |
 | **Experience & milestones** | Job details at Solution Infotech plus achievement cards styled as notifications |
@@ -54,8 +53,7 @@ There is no framework, no `npm install` and no build step. You edit the files an
 
 **Useful extras**
 
-- Add `?platform=ios` (or `android`, `windows`, `macos`) to the link to open a specific style, e.g. `https://abhoy84.github.io/?platform=macos`.
-- The visitor's choice of platform, theme and recruiter mode is remembered in their browser.
+- The visitor's choice of recruiter mode is remembered in their browser.
 - Works on phones, tablets and desktops. Respects the "reduce motion" accessibility setting.
 
 ---
@@ -64,9 +62,9 @@ There is no framework, no `npm install` and no build step. You edit the files an
 
 | Area | Used |
 |---|---|
-| Markup | Semantic HTML5, `<dialog>` for case studies, Popover API for pipeline details and the Start menu |
+| Markup | Semantic HTML5, `<dialog>` for case studies, Popover API for pipeline details |
 | Styling | CSS custom properties, cascade layers (`@layer`), `@property`, container queries, `:has()`, scroll-snap, CSS 3D transforms |
-| Animation | View Transitions API (platform/theme switching), scroll-driven animations (`animation-timeline: view()`), SVG `animateMotion`, **GSAP 3** timeline for the landing intro |
+| Animation | View Transitions API (recruiter mode), scroll-driven animations (`animation-timeline: view()`), SVG `animateMotion`, **GSAP 3** timeline for the landing intro |
 | Particles | Raw **WebGL** with custom shaders (no library): every particle is simulated on the graphics card. The portrait is sampled from the photo with **Canvas** (the maths runs in a Web Worker) |
 | JavaScript | Vanilla JS in 5 small files, plus GSAP (a single file kept in `js/vendor/`, no CDN) |
 | Fonts | Inter (variable, self-hosted in `assets/fonts/`, SIL Open Font License) for the landing hero |
@@ -88,17 +86,15 @@ Abhoy84.github.io/
 ├─ css/
 │  ├─ tokens.css            Layer order, fonts, spacing, light/dark colours
 │  ├─ base.css              Reset, buttons, badges, chips, shared pieces, utilities
-│  ├─ platforms.css         The 4 skins: colours, wallpapers, system bar, dock/taskbar/nav,
-│  │                        window title bars, Dynamic Island, Start menu
+│  ├─ platforms.css         Shared page chrome: section shells, control pill, dock base
 │  ├─ sections.css          Hero/IDE, carousel, projects, experience, deployment,
 │  │                        results, skills, contact, case-study dialogs, animations
 │  ├─ recruiter.css         Recruiter mode and print (Ctrl+P) styles
 │  ├─ cinematic.css         Black landing hero: metallic PORTFOLIO, nav, intro states
-│  └─ cinema.css            The Cinema skin: tokens, glass cards, scroll effects (default look)
+│  └─ cinema.css            The Cinema look: colours, glass cards, scroll effects
 ├─ js/
-│  ├─ platform-switch.js    Switching platforms (with View Transitions)
 │  ├─ hot-reload.js         Code editor, terminal, r / R keys
-│  ├─ main.js               Theme, recruiter mode, clocks, dialogs, active dock item,
+│  ├─ main.js               Recruiter mode, dialogs, active dock item,
 │  │                        counters, frame chart, FPS meter, carousel, contact form
 │  ├─ cinema.js             Cinema effects: letter-by-letter headings, cursor light, card tilt
 │  ├─ cinematic.js          Landing intro timeline (GSAP), skip, phone menu, mouse
@@ -118,16 +114,11 @@ Abhoy84.github.io/
 
 ## 5. How it works
 
-### Platform skins
-The `<html>` tag carries `data-platform="android" | "ios" | "windows" | "macos"`.
-In `css/platforms.css`, each platform sets its own variables: accent colour, wallpaper, corner radius, blur, font and bar heights. Every section uses those variables, so changing one attribute re-skins the whole site.
-Elements that belong to only one platform use helper classes: `only-mac`, `only-win`, `only-android`, `only-ios`, `only-phone`.
-
-### Light / dark theme
-`data-theme="light" | "dark"` on `<html>`. Dark colours are in `tokens.css` and in the `[data-theme="dark"]` blocks in `platforms.css`.
+### Colours and look
+`<html data-platform="cinema" data-theme="dark">` is fixed in `index.html`; all colours, the glass cards and the motion come from `css/cinema.css` (see "Cinema look" below).
 
 ### No flash on load
-A tiny script in `<head>` reads the saved platform/theme (or detects the visitor's device) **before** the page draws, so the right skin appears immediately.
+A tiny script in `<head>` applies recruiter mode **before** the page draws, so it never flickers.
 
 ### Recruiter mode
 The `#recruiter` switch adds `data-recruiter` to `<html>`. `css/recruiter.css` hides decoration and turns the carousel back into a grid. It also works without JavaScript thanks to `:has(#recruiter:checked)`.
@@ -141,8 +132,8 @@ The `#recruiter` switch adds `data-recruiter` to `<html>`. `css/recruiter.css` h
 ### Case studies
 Each project has a `<dialog class="case" id="case-...">` near the bottom of `index.html`. Any button with `data-open="case-..."` opens it.
 
-### Cinema skin
-The default look. `<html data-platform="cinema">` (set before first paint, remembered in the browser) switches on `css/cinema.css`; the other four values of `data-platform` still give the old Android, iOS, Windows and macOS skins.
+### Cinema look
+Everything below the landing hero is styled by `css/cinema.css`, switched on by `data-platform="cinema"` on `<html>`.
 
 - **Colours and shape** are the tokens at the top of `cinema.css` (`--bg`, `--text`, `--surface`, `--silver`...). Change them there and every section follows.
 - **Scroll effects** use CSS scroll-driven animations (the same engine as before): hairlines that draw, cards that rise, the timeline line, the starfield drift and the progress line. Browsers without them simply show the finished page.
@@ -159,7 +150,7 @@ The `<section class="cine" id="home">` at the top of `<body>` is the black landi
 - **When the intro plays:** only when the page opens at the top. It does **not** play when the link has a `#section`, when you go back/forward, when you reload further down the page, in recruiter mode, or when the visitor has "reduce motion" turned on (then the final hero shows immediately). Add `?intro=0` to the link to skip it, e.g. `https://abhoy84.github.io/?intro=0`.
 - **Skipping:** any key, click, tap or scroll (or the "Skip intro" button) fast-forwards to the end in about half a second.
 - **Safety nets:** if GSAP or `cinematic.js` cannot load, the page never stays black: the final hero appears (after at most 4 seconds). If WebGL is not available, the intro still plays without particles. Without JavaScript the final hero shows straight away.
-- **Platform chrome:** while at least half of the hero is on screen, the macOS menu bar/dock, Windows taskbar and phone bars are hidden (`data-cine-top` on `<html>`), so the hero stays clean. They fade back in as you scroll down.
+- **The dock** hides while at least half of the landing hero is on screen (`data-cine-top` on `<html>`) and fades back in as you scroll down.
 - **Phones:** the six links fold into a menu button (☰) that opens a full-screen menu.
 - **From the browser console** (`F12`): `Portfolio.cine.replay()` plays the intro again, `Portfolio.cine.seek(2)` freezes it at 2 seconds, `Portfolio.cine.skip()` jumps to the end.
 
@@ -260,7 +251,7 @@ Animated result numbers use `data-count`, e.g. `<p class="stat__num" data-count=
 1. **Card:** copy one `<article class="app-card">…</article>` inside `<div class="apps">` and edit the name, text, badges, pills, metric and colour (`--app: linear-gradient(...)`).
 2. **Case study:** copy one `<dialog class="case" id="case-...">…</dialog>` near the bottom, give it a new id (e.g. `case-newapp`), and edit the content.
 3. Point the card's button to it: `data-open="case-newapp"`.
-4. *(Optional)* Add it to the Windows Start menu (`id="start-menu"`) and the platform matrix table.
+4. *(Optional)* Add it to the platform matrix table.
 
 ### Add real screenshots
 
@@ -278,7 +269,6 @@ In the case study there is a commented-out link (search for `TODO: add the Play 
 ### Change the Cinema look
 - **Section titles and numbers:** the titles are the normal `<h2>`s; the big outlined numbers (01, 02...) are counted automatically by CSS.
 - **Marquee words:** the `<span>`s inside `<div class="marquee">` in `index.html` (each word appears twice so the loop is seamless: keep both groups the same).
-- **Go back to a platform skin as the default:** in the head script of `index.html`, replace `p = 'cinema'` with e.g. `p = 'windows'` (and the `data-platform` on the `<html>` tag).
 
 ### Change the landing hero
 - **Text:** in `index.html`, inside `<section class="cine" id="home">`: the designation is in `<p class="cine__role">`, the button in `<a class="cine__cta">`, the name in `<a class="cine__brand">`.
@@ -296,9 +286,8 @@ Find the skill group under `<section ... id="skills">` and add or remove `<li>Sk
 ### Add an experience notification
 Copy one `<li class="notif reveal">…</li>` inside `<ol class="notifs">` and edit the app name, time, title and text.
 
-### Change platform colours or wallpapers
-Edit the variables in `css/platforms.css`, e.g. `--accent`, `--accent-text`, `--wallpaper` for each `[data-platform="..."]` block (light) and `[data-platform="..."][data-theme="dark"]` block (dark).
-Keep enough contrast between text and background.
+### Change colours
+Edit the variables at the top of `css/cinema.css` (the `[data-platform="cinema"]` block): `--bg`, `--text`, `--muted`, `--surface`, `--border`, `--silver`. Keep enough contrast between text and background.
 
 ### Connect the contact form
 
@@ -342,8 +331,6 @@ Before every push:
 - [ ] The particles rebuild the portrait behind PORTFOLIO; moving the mouse tilts it; scrolling down scatters it
 - [ ] A key press or click during the intro skips it; `?intro=0` and links with `#projects` open without it
 - [ ] Phone size: the ☰ menu opens, closes with Esc and a link takes you to its section
-- [ ] All 4 platform styles look right (Android, iOS, Windows, macOS)
-- [ ] Light and dark theme
 - [ ] Recruiter mode on and off
 - [ ] Phone size (`F12` → `Ctrl+Shift+M`) and desktop size
 - [ ] Carousel arrows, swipe and drag work; case studies open and close (Esc or ×)

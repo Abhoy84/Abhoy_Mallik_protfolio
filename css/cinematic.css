@@ -323,11 +323,9 @@
   .cine--preroll .cine__skip { visibility: hidden !important; }
   .cine--preroll .cine__ch { filter: drop-shadow(0 .012em 0 rgb(58 62 70 / .9)) drop-shadow(0 .035em .05em rgb(0 0 0 / .75)); }
 
-  /* ---------------- Platform chrome steps aside while the black hero fills the screen ---------------- */
-  .sysbar, .dock, .home-indicator { transition: opacity .45s ease, visibility .45s; }
-  .island { transition: width .5s var(--ease-spring), height .5s var(--ease-spring), border-radius .5s var(--ease-spring), opacity .45s ease, visibility .45s; }
-  .fab { transition: transform .2s var(--ease-out), opacity .45s ease, visibility .45s; }
-  html[data-cine-top] :is(.sysbar, .island, .dock, .home-indicator, .fab) { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* ---------------- The dock steps aside while the black hero fills the screen ---------------- */
+  .dock { transition: opacity .45s ease, visibility .45s; }
+  html[data-cine-top] .dock { opacity: 0; visibility: hidden; pointer-events: none; }
 
   @media (forced-colors: active) {
     .cine__ch, .cine__nch, .cine__bar, .cine__dot { background: none; -webkit-text-fill-color: currentColor; color: CanvasText; filter: none; }

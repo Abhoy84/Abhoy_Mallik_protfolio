@@ -22,14 +22,6 @@
     accent: edits.accent.textContent.trim(),
     greeting: edits.greeting.textContent.trim(),
   };
-  const NAMES = { cinema: 'Cinema', android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS' };
-  const ARTIFACT = {
-    cinema: 'build/web/index.html',
-    android: 'build/app/outputs/bundle/release/app-release.aab',
-    ios: 'build/ios/ipa/portfolio.ipa',
-    windows: 'build\\windows\\x64\\runner\\Release\\portfolio.exe',
-    macos: 'build/macos/Build/Products/Release/portfolio.app',
-  };
 
   /* ---------- Editable values ---------- */
   Object.values(edits).forEach((el) => {
@@ -169,21 +161,11 @@
     else if (e.key === 'R') hotRestart();
   });
 
-  /* ---------- React to platform changes ---------- */
-  document.addEventListener('platformchange', (e) => {
-    const { platform, build } = e.detail;
-    log(build, 'cmd');
-    log(`✓ Built ${ARTIFACT[platform]}`, 'ok');
-    log(`Now running on ${NAMES[platform]}. Same code, new platform.`, 'info');
-  });
-
   /* ---------- Boot sequence ---------- */
   function boot() {
-    const p = root.dataset.platform;
-    const device = NAMES[p] || 'Windows';
-    log(`flutter run -d ${p}`, 'cmd');
-    log(`Launching lib/main.dart on ${device} in debug mode...`, 'dim');
-    log(`✓ Built portfolio for ${device}.`, 'ok');
+    log('flutter run -d chrome', 'cmd');
+    log('Launching lib/main.dart on Chrome in debug mode...', 'dim');
+    log('✓ Built portfolio for web, Android, iOS, Windows and macOS.', 'ok');
     log('[2024-05]  Joined Solution Infotech as Flutter Developer', 'info');
     log('[shipped]  30+ white-label apps · 20,000+ active users', 'info');
     log('[deploy]   Google Play · App Store · Microsoft Store · Mac App Store', 'info');

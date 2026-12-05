@@ -2,9 +2,9 @@
 
 **Live:** https://abhoy84.github.io/ · **CV:** https://abhoy84.github.io/assets/cv/Abhoy_Mallik_CV.pdf
 
-"One Codebase, Four Platforms": a portfolio that re-skins itself as Android, iOS, Windows and macOS, just like a Flutter app.
+A cinematic Flutter developer portfolio: "One Codebase, Four Platforms".
 It opens with a cinematic intro: a metallic **!** spills the letters of my name, the name flips into **PORTFOLIO**, and thousands of WebGL particles gather into a portrait of me behind the word.
-The whole site shares that cinematic look (the "Cinema" skin); the four platform skins are still one click away.
+The whole site shares that look: black, silver, glass and scroll-driven motion.
 Plain HTML, CSS and vanilla JavaScript (plus a self-hosted copy of GSAP for the intro). No framework, no build step.
 
 ## Quick start

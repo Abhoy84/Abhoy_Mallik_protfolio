@@ -3,9 +3,8 @@
    Pure black, polished silver type, glass cards with a light that
    follows the cursor, a drifting starfield and scroll-driven reveals,
    so every section matches the landing hero (css/cinematic.css).
-   The four platform skins still work: this only applies while
-   <html data-platform="cinema">. Recruiter mode keeps the colours
-   but drops the effects.
+   Applies through <html data-platform="cinema">. Recruiter mode
+   keeps the colours but drops the effects.
    Script side: js/cinema.js (split headings, spotlight, tilt, magnetic buttons).
    ========================================================= */
 
@@ -52,10 +51,7 @@
       radial-gradient(45% 35% at 0% 85%, rgb(150 150 200 / .05) 0, transparent 70%);
   }
 
-  [data-platform="cinema"] .sysbar { display: none; }
-  [data-platform="cinema"] #theme-toggle { display: none; }
-
-  /* The control pill (brand, style switcher, recruiter mode) */
+  /* The control pill (brand, recruiter mode) */
   [data-platform="cinema"] .controls {
     top: .9rem;
     margin: 1.4rem auto 2.75rem;
@@ -66,12 +62,6 @@
     box-shadow: 0 14px 40px -16px #000, 0 1px 0 rgb(255 255 255 / .07) inset;
   }
   [data-platform="cinema"] .brand__mark { background: var(--silver); color: #050608; border-radius: 50%; }
-  [data-platform="cinema"] .switcher { background: rgb(255 255 255 / .05); }
-  [data-platform="cinema"] .switcher span { padding: .38rem .8rem; }
-  [data-platform="cinema"] .switcher input:checked + span { box-shadow: 0 0 22px -4px rgb(255 255 255 / .5); }
-  @media (max-width: 480px) {
-    [data-platform="cinema"] .switcher span { padding: .34rem .42rem; font-size: .7rem; }
-  }
 
   /* The dock becomes a floating glass pill with tooltips */
   [data-platform="cinema"] .dock {
@@ -111,9 +101,6 @@
     [data-platform="cinema"] .dock__icon { width: 19px; height: 19px; }
   }
 
-  [data-platform="cinema"] .toast { background: #fff; color: #050608; }
-  [data-platform="cinema"] .toast code { color: #0b6b3a; }
-  [data-platform="cinema"] .toast span { color: #3a4150; }
 }
 
 /* The marquee only exists in the Cinema skin */
@@ -310,7 +297,7 @@
     .stage--done::before { box-shadow: 0 0 10px 1px rgb(74 222 128 / .7); }
     .changelog .ver { background: rgb(255 255 255 / .06); }
     .info-pop { background: #0c0d11; border-color: rgb(255 255 255 / .16); }
-    .info-pop::backdrop, .start-menu::backdrop { background: rgb(0 0 0 / .6); }
+    .info-pop::backdrop { background: rgb(0 0 0 / .6); }
 
     /* ===== Results: big metallic numbers ===== */
     .stat { padding: clamp(1.4rem, 2.6vw, 2rem); }
