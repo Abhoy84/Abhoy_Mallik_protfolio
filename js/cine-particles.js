@@ -100,8 +100,8 @@ vec2 freePos(float t) {
 // sway and the pointer tilt give the flat photo a little relief
 vec2 targetPos() {
   vec3 q = vec3(vec2(aT.x - 0.5, 0.5 - aT.y) * uRect.zw, (aT.z - 0.4) * uRect.z * 0.07);
-  float yaw = 0.035 * sin(0.23 * uTime) + uPointer.x * uPointer.z * 0.16;
-  float pitch = 0.025 * sin(0.19 * uTime + 1.0) - uPointer.y * uPointer.z * 0.1;
+  float yaw = 0.035 * sin(0.23 * uTime) + uPointer.x * uPointer.z * 0.06;
+  float pitch = 0.025 * sin(0.19 * uTime + 1.0) - uPointer.y * uPointer.z * 0.04;
   q.xz = rot(yaw) * q.xz;
   q.yz = rot(pitch) * q.yz;
   vec2 p = uRect.xy + q.xy / (1.0 - q.z / (2.2 * uRect.w));
@@ -175,12 +175,13 @@ void main() {
     c = 0.5 * (p0 + p1);
   }
 
-  // the pointer gently pushes nearby particles aside and lights them up
+  // the pointer gently pushes nearby particles aside and lights them up; the finished portrait
+  // only ripples a little, so the face never loses its shape
   vec2 dp = c + off - uPointer.xy * uView * 0.5;
-  float rad = 0.085 * uView.x;
+  float rad = mix(0.085, 0.06, g) * uView.x;
   float near = exp(-dot(dp, dp) / (rad * rad)) * uPointer.z;
-  off += dp / max(length(dp), 1.0) * near * rad * 0.55;
-  b *= 1.0 + 0.8 * near;
+  off += dp / max(length(dp), 1.0) * near * mix(rad * 0.55, uDot * 1.2, g);
+  b *= 1.0 + mix(0.8, 0.35, g) * near;
   c += off;
 
   // sub-pixel dots keep a stable size and get dimmer instead (no shimmer)
