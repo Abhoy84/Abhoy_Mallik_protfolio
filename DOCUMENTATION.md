@@ -40,6 +40,7 @@ There is no framework, no `npm install` and no build step. You edit the files an
 | Section | What it shows |
 |---|---|
 | **Landing hero (cinematic intro)** | A black, full-screen hero at the very top. On the first visit it plays a ~7.5 second intro: a glowing metallic **!** tips over and spills the letters of **ABHOY** in 3D, the name flips letter by letter into **PORTFOLIO**, the word settles low in the frame, thousands of WebGL particles burst out of it and float, then rush in and rebuild **a portrait made from my photo** behind the word, and the navigation fades in. The portrait tilts with the mouse and scatters as you scroll |
+| **Cinema skin (default look)** | Every section matches the landing hero: pure black, a drifting starfield, silver headings that flip in letter by letter, glass cards with a light that follows the mouse, project cards that tilt, a timeline that draws itself, a scrolling tech marquee, a floating dock and a scroll progress line. The four platform skins (Android, iOS, Windows, macOS) are one click away in the style switcher |
 | **Top controls** | Platform switcher (Android / iOS / Windows / macOS), Recruiter mode switch, light/dark theme button |
 | **Platform chrome** | macOS menu bar + dock (icons grow on hover), Windows taskbar + Start menu, Android status bar + bottom navigation + floating contact button, iOS status bar + Dynamic Island + tab bar |
 | **Hero** | Name, role, key facts, and a working **Hot Reload editor**: edit the colour or greeting in the Dart code, press `r` and the profile card updates. `R` restarts. A terminal prints Flutter-style logs |
@@ -92,12 +93,14 @@ Abhoy84.github.io/
 │  ├─ sections.css          Hero/IDE, carousel, projects, experience, deployment,
 │  │                        results, skills, contact, case-study dialogs, animations
 │  ├─ recruiter.css         Recruiter mode and print (Ctrl+P) styles
-│  └─ cinematic.css         Black landing hero: metallic PORTFOLIO, nav, intro states
+│  ├─ cinematic.css         Black landing hero: metallic PORTFOLIO, nav, intro states
+│  └─ cinema.css            The Cinema skin: tokens, glass cards, scroll effects (default look)
 ├─ js/
 │  ├─ platform-switch.js    Switching platforms (with View Transitions)
 │  ├─ hot-reload.js         Code editor, terminal, r / R keys
 │  ├─ main.js               Theme, recruiter mode, clocks, dialogs, active dock item,
 │  │                        counters, frame chart, FPS meter, carousel, contact form
+│  ├─ cinema.js             Cinema effects: letter-by-letter headings, cursor light, card tilt
 │  ├─ cinematic.js          Landing intro timeline (GSAP), skip, phone menu, mouse
 │  ├─ cine-particles.js     WebGL particles and the particle portrait (photo sampling)
 │  └─ vendor/gsap.min.js    GSAP 3.15.1 animation library (do not edit)
@@ -137,6 +140,15 @@ The `#recruiter` switch adds `data-recruiter` to `<html>`. `css/recruiter.css` h
 
 ### Case studies
 Each project has a `<dialog class="case" id="case-...">` near the bottom of `index.html`. Any button with `data-open="case-..."` opens it.
+
+### Cinema skin
+The default look. `<html data-platform="cinema">` (set before first paint, remembered in the browser) switches on `css/cinema.css`; the other four values of `data-platform` still give the old Android, iOS, Windows and macOS skins.
+
+- **Colours and shape** are the tokens at the top of `cinema.css` (`--bg`, `--text`, `--surface`, `--silver`...). Change them there and every section follows.
+- **Scroll effects** use CSS scroll-driven animations (the same engine as before): hairlines that draw, cards that rise, the timeline line, the starfield drift and the progress line. Browsers without them simply show the finished page.
+- **Script effects** (`js/cinema.js`): section headings are split into letters that flip in when they scroll into view (the real text stays in an `aria-label` for screen readers); every card gets a light that follows the mouse; project cards tilt; main buttons lean toward the pointer. All of it is mouse-only and switched off by "reduce motion".
+- **Recruiter mode** keeps the black colours but drops all the effects.
+- **Stars:** two seamless tiles, `assets/img/stars-a.svg` and `stars-b.svg`.
 
 ### Cinematic landing hero
 The `<section class="cine" id="home">` at the top of `<body>` is the black landing hero.
@@ -263,6 +275,11 @@ Animated result numbers use `data-count`, e.g. `<p class="stat__num" data-count=
 ### Add a Play Store / App Store link
 In the case study there is a commented-out link (search for `TODO: add the Play Store link`). Remove the `<!--` and `-->` around it and paste the real URL.
 
+### Change the Cinema look
+- **Section titles and numbers:** the titles are the normal `<h2>`s; the big outlined numbers (01, 02...) are counted automatically by CSS.
+- **Marquee words:** the `<span>`s inside `<div class="marquee">` in `index.html` (each word appears twice so the loop is seamless: keep both groups the same).
+- **Go back to a platform skin as the default:** in the head script of `index.html`, replace `p = 'cinema'` with e.g. `p = 'windows'` (and the `data-platform` on the `<html>` tag).
+
 ### Change the landing hero
 - **Text:** in `index.html`, inside `<section class="cine" id="home">`: the designation is in `<p class="cine__role">`, the button in `<a class="cine__cta">`, the name in `<a class="cine__brand">`.
 - **Big word:** it is spelled letter by letter (`<span class="cine__ch">P</span>…`) so each letter can animate. Also change the hidden `<span class="sr-only">Portfolio</span>` next to it, which screen readers read.
@@ -351,7 +368,7 @@ Occasionally: run **Lighthouse** (`F12` → Lighthouse → Analyze) and aim for 
 | A platform switch has no animation | Your browser doesn't support View Transitions yet. It still switches, just instantly |
 | The landing intro does not play | It only plays when the page opens at the top. It is skipped with a `#section` link, after a reload further down, on back/forward, in recruiter mode and when "reduce motion" is on in the system settings. Run `Portfolio.cine.replay()` in the console to watch it again |
 | The landing hero has no particles or portrait | The browser has WebGL turned off or unavailable, or `assets/img/portrait.jpg` is missing. Everything else still works |
-| After an edit the old intro still shows | Bump the `?v=` number on the `cinematic.css`, `cinematic.js` and `cine-particles.js` tags in `index.html`, then `Ctrl+F5` |
+| After an edit the old intro still shows | Bump the `?v=` number on the changed `<link>` and `<script>` tags (`cinema.css`, `cinema.js`, `cinematic.css`, `cinematic.js`, `cine-particles.js`) in `index.html`, then `Ctrl+F5` |
 | `build-cv.ps1` won't run | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then try again |
 | The CV became 2 pages | Shorten some bullets or reduce `font-size` in `tools/cv/cv-source.html` |
 | I broke something | `git status` shows changed files; `git restore index.html` undoes uncommitted changes to a file. Every pushed version is also in the repo history on GitHub |

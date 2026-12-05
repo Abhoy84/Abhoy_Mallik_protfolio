@@ -7,9 +7,10 @@
   'use strict';
 
   const root = document.documentElement;
-  const PLATFORMS = ['android', 'ios', 'windows', 'macos'];
-  const NAMES = { android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS' };
+  const PLATFORMS = ['cinema', 'android', 'ios', 'windows', 'macos'];
+  const NAMES = { cinema: 'Cinema', android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS' };
   const BUILD = {
+    cinema: 'flutter build web --release',
     android: 'flutter build appbundle --release',
     ios: 'flutter build ipa --release',
     windows: 'flutter build windows --release',

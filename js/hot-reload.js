@@ -22,8 +22,9 @@
     accent: edits.accent.textContent.trim(),
     greeting: edits.greeting.textContent.trim(),
   };
-  const NAMES = { android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS' };
+  const NAMES = { cinema: 'Cinema', android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS' };
   const ARTIFACT = {
+    cinema: 'build/web/index.html',
     android: 'build/app/outputs/bundle/release/app-release.aab',
     ios: 'build/ios/ipa/portfolio.ipa',
     windows: 'build\\windows\\x64\\runner\\Release\\portfolio.exe',
