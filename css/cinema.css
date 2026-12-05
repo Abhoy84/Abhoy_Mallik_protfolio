@@ -230,6 +230,102 @@
     .hero__hello { color: var(--muted); letter-spacing: .02em; }
     .hero__role { color: var(--muted); }
     .status-badge { background: rgb(74 222 128 / .1); border: 1px solid rgb(74 222 128 / .28); }
+    /* The phone in the editor: titanium frame, Dynamic Island, your photo, glass tiles */
+    .preview {
+      background:
+        radial-gradient(60% 50% at 50% 45%, color-mix(in srgb, var(--card-accent, #13B9A5) 16%, transparent), transparent 70%),
+        radial-gradient(circle at 1px 1px, rgb(255 255 255 / .07) 1px, transparent 0) 0 0 / 18px 18px,
+        #07080b;
+      border-left-color: rgb(255 255 255 / .08);
+      padding: 2rem 1.5rem;
+    }
+    .device {
+      --card-accent: #13B9A5;
+      transition: box-shadow .6s;
+      width: min(292px, 100%);
+      padding: 10px;
+      border: 0;
+      border-radius: 50px;
+      background: linear-gradient(145deg, #8a8f99 0%, #2b2e35 18%, #121318 48%, #2a2d33 82%, #7d828c 100%);
+      box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / .22),
+        inset 0 0 0 3px #050608,
+        0 50px 90px -40px #000,
+        0 0 90px -30px color-mix(in srgb, var(--card-accent) 60%, transparent);
+      overflow: visible;
+    }
+    /* side buttons */
+    .device::before, .device::after {
+      content: ""; position: absolute; width: 4px; border-radius: 2px;
+      background: linear-gradient(90deg, #4a4e57, #9ea3ad);
+    }
+    .device::before { left: -3px; top: 118px; height: 52px; box-shadow: 0 -38px 0 -1px #6c707a; }
+    .device::after { right: -3px; top: 150px; height: 78px; background: linear-gradient(270deg, #4a4e57, #9ea3ad); }
+    .device__notch {
+      top: 22px; width: 92px; height: 27px; border-radius: 20px;
+      background: #000; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
+    }
+    .device__notch::after { /* camera lens */
+      content: ""; position: absolute; right: 11px; top: 8px; width: 11px; height: 11px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #34405c, #07090e 62%);
+    }
+    .device__screen {
+      position: relative;
+      padding: 1rem 1.15rem 1.4rem;
+      border-radius: 40px;
+      overflow: hidden;
+      background:
+        radial-gradient(120% 55% at 50% 0%, color-mix(in srgb, var(--card-accent) 30%, transparent), transparent 70%),
+        linear-gradient(180deg, #0d1016, #06070a);
+    }
+    .device__status {
+      display: flex; justify-content: space-between; align-items: center;
+      height: 26px; padding: 0 .9rem 0 1.1rem; margin-bottom: 1.6rem;
+      font-size: .74rem; font-weight: 650; color: #fff;
+    }
+    .device__icons { display: flex; align-items: center; gap: .4rem; }
+    .device__icons .sig { width: 15px; height: 10px; background: linear-gradient(90deg, #fff 0 3px, transparent 3px 4px, #fff 4px 7px, transparent 7px 8px, #fff 8px 11px, transparent 11px 12px, rgb(255 255 255 / .4) 12px); clip-path: polygon(0 75%, 3px 75%, 3px 50%, 7px 50%, 7px 25%, 11px 25%, 11px 0, 100% 0, 100% 100%, 0 100%); }
+    .device__icons .bat { position: relative; width: 22px; height: 11px; border: 1.5px solid rgb(255 255 255 / .55); border-radius: 3.5px; }
+    .device__icons .bat::before { content: ""; position: absolute; inset: 1.5px; right: 5px; border-radius: 1.5px; background: #fff; }
+    .device__icons .bat::after { content: ""; position: absolute; right: -4px; top: 2.5px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: rgb(255 255 255 / .55); }
+
+    .profile-card { --card-accent: inherit; gap: .45rem; padding: 0; }
+    .profile-card__avatar {
+      width: 92px; height: 92px;
+      background: url("../assets/img/portrait.jpg") 50% 24% / 132% auto, #1a1d24;
+      color: transparent; font-size: 0;
+      box-shadow:
+        0 0 0 3px #06070a,
+        0 0 0 5px var(--card-accent),
+        0 0 40px -4px color-mix(in srgb, var(--card-accent) 70%, transparent);
+    }
+    .profile-card__name { font-size: 1.25rem; letter-spacing: -.02em; margin-top: .55rem; }
+    .profile-card__role { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: -.15rem; }
+    .profile-card__greeting {
+      margin: .55rem 0 .3rem; padding: .55rem .9rem;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--card-accent) 13%, rgb(255 255 255 / .03));
+      border: 1px solid color-mix(in srgb, var(--card-accent) 40%, transparent);
+      font-size: .84rem;
+    }
+    .profile-card__stats { gap: .4rem; }
+    .profile-card__stats li {
+      padding: .55rem 0 .5rem; border-radius: 14px;
+      background: linear-gradient(165deg, rgb(255 255 255 / .08), rgb(255 255 255 / .02));
+      border: 1px solid rgb(255 255 255 / .08);
+    }
+    .profile-card__stats b { font-size: 1.05rem; color: #fff; }
+    .profile-card__stats span { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; }
+    .profile-card__platforms { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: .35rem; margin-top: .55rem; }
+    .profile-card__platforms li { text-align: center; }
+    .profile-card__platforms li {
+      padding: .18rem .55rem; font-size: .66rem; font-weight: 600;
+      background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .12); color: #e7ebf2;
+    }
+    .profile-card__platforms .ok::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 .35rem .1rem 0; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+    .profile-card__device { display: flex; align-items: center; gap: .4rem; margin-top: .7rem; font-size: .64rem; color: var(--faint); }
+    .profile-card__device::before { content: ""; width: 9px; height: 11px; background: #54c5f8; clip-path: polygon(55% 0, 100% 0, 30% 64%, 0 48%, 55% 0, 55% 0, 100% 46%, 100% 46%, 63% 82%, 100% 100%, 57% 100%, 30% 82%); }
+
     .ide::before { background: conic-gradient(from var(--angle), transparent 0 58%, rgb(255 255 255 / .2), rgb(150 180 255 / .22), transparent 86%); }
 
     /* ===== Tech marquee: dim and bright words that never stop moving ===== */

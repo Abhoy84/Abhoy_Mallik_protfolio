@@ -8,6 +8,7 @@
   const root = document.documentElement;
   const term = document.getElementById('terminal');
   const card = document.getElementById('profile-card');
+  const accentHost = card && (card.closest('.device') || card); // the whole phone takes the accent colour
   const greetingOut = document.getElementById('greeting');
   const swatch = document.getElementById('swatch');
   const srStatus = document.getElementById('sr-status');
@@ -125,7 +126,7 @@
     }
 
     const greeting = clean(edits.greeting.textContent).slice(0, 60) || DEFAULTS.greeting;
-    card.style.setProperty('--card-accent', '#' + hex);
+    accentHost.style.setProperty('--card-accent', '#' + hex);
     greetingOut.textContent = greeting;
     previewSwatch();
 
@@ -137,7 +138,7 @@
   function hotRestart() {
     edits.accent.textContent = DEFAULTS.accent;
     edits.greeting.textContent = DEFAULTS.greeting;
-    card.style.removeProperty('--card-accent');
+    accentHost.style.removeProperty('--card-accent');
     greetingOut.textContent = DEFAULTS.greeting;
     previewSwatch();
 
