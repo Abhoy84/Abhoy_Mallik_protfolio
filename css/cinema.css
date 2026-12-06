@@ -290,14 +290,35 @@
     .device__icons .bat::after { content: ""; position: absolute; right: -4px; top: 2.5px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: rgb(255 255 255 / .55); }
 
     .profile-card { --card-accent: inherit; gap: .45rem; padding: 0; }
+    /* Monogram: silver "AM" on a dark disc, inside a slowly turning ring of the accent colour */
     .profile-card__avatar {
+      position: relative; isolation: isolate;
       width: 92px; height: 92px;
-      background: url("../assets/img/portrait.jpg") 50% 24% / 132% auto, #1a1d24;
-      color: transparent; font-size: 0;
-      box-shadow:
-        0 0 0 3px #06070a,
-        0 0 0 5px var(--card-accent),
-        0 0 40px -4px color-mix(in srgb, var(--card-accent) 70%, transparent);
+      background:
+        radial-gradient(circle at 30% 25%, rgb(255 255 255 / .12), transparent 55%),
+        radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--card-accent) 45%, transparent), transparent 65%),
+        #0b0d12;
+      font-size: 1.9rem; font-weight: 880; letter-spacing: -.04em;
+      box-shadow: 0 0 44px -6px color-mix(in srgb, var(--card-accent) 75%, transparent);
+    }
+    .profile-card__avatar::before {
+      content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: 50%;
+      background: conic-gradient(from var(--angle), var(--card-accent), transparent 32%, color-mix(in srgb, var(--card-accent) 50%, #fff) 50%, transparent 82%, var(--card-accent));
+      -webkit-mask: radial-gradient(circle, transparent 60%, #000 61.5%);
+      mask: radial-gradient(circle, transparent 60%, #000 61.5%);
+      animation: spin 6s linear infinite;
+    }
+    /* the letters: same polished silver as the big headings */
+    .profile-card__avatar {
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      background-clip: border-box;
+    }
+    .profile-card__avatar::after {
+      content: "AM"; position: absolute; inset: 0; display: grid; place-items: center;
+      background: var(--silver); -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      filter: drop-shadow(0 2px 6px rgb(0 0 0 / .6));
     }
     .profile-card__name { font-size: 1.25rem; letter-spacing: -.02em; margin-top: .55rem; }
     .profile-card__role { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: -.15rem; }
@@ -380,7 +401,9 @@
     }
     .notif__inner { border-radius: var(--radius-sm); }
     button.notif__inner:hover { transform: translateX(6px); box-shadow: 0 1px 0 rgb(255 255 255 / .1) inset, 0 28px 55px -30px #000; }
-    .role-card { padding: clamp(1.3rem, 2.6vw, 2rem); }
+    /* the job card stays in view beside the timeline on wide screens; on phones it is a normal card above it */
+    .role-card { padding: clamp(1.3rem, 2.6vw, 2rem); position: sticky; top: 5.5rem; }
+    @media (max-width: 860px) { .role-card { position: relative; top: auto; } }
     .role-card h3 { letter-spacing: -.02em; }
 
     /* ===== Deploy ===== */
