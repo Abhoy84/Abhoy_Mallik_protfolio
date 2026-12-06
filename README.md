@@ -1,6 +1,6 @@
 # Abhoy Mallik · Portfolio
 
-**Live:** https://abhoy84.github.io/ · **CV:** https://abhoy84.github.io/assets/cv/Abhoy_Mallik_CV.pdf
+**Live:** https://abhoy84.github.io/Abhoy_Mallik_protfolio/ · **CV:** https://abhoy84.github.io/Abhoy_Mallik_protfolio/assets/cv/Abhoy_Mallik_CV.pdf
 
 A cinematic Flutter developer portfolio: "One Codebase, Four Platforms".
 It opens with a cinematic intro: a metallic **!** spills the letters of my name, the name flips into **PORTFOLIO**, and thousands of WebGL particles gather into a portrait of me behind the word.
@@ -10,8 +10,8 @@ Plain HTML, CSS and vanilla JavaScript (plus a self-hosted copy of GSAP for the 
 ## Quick start
 
 ```powershell
-git clone https://github.com/Abhoy84/Abhoy84.github.io.git
-cd Abhoy84.github.io
+git clone https://github.com/Abhoy84/Abhoy_Mallik_protfolio.git
+cd Abhoy_Mallik_protfolio
 python -m http.server 5500      # or VS Code → right-click index.html → Open with Live Server
 ```
 

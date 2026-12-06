@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "code-review-graph": {
+      "command": "uvx",
+      "args": [
+        "code-review-graph",
+        "serve"
+      ],
+      "cwd": "C:\\flutter_work_dir\\protfolio\\Abhoy84.github.io2",
+      "type": "stdio"
+    }
+  }
+}

@@ -1,9 +1,9 @@
 # Portfolio Documentation
 
 **Owner:** Abhoy Mallik, Flutter Developer
-**Live site:** https://abhoy84.github.io/
-**Source code:** https://github.com/Abhoy84/Abhoy84.github.io
-**Public CV:** https://abhoy84.github.io/assets/cv/Abhoy_Mallik_CV.pdf
+**Live site:** https://abhoy84.github.io/Abhoy_Mallik_protfolio/
+**Source code:** https://github.com/Abhoy84/Abhoy_Mallik_protfolio
+**Public CV:** https://abhoy84.github.io/Abhoy_Mallik_protfolio/assets/cv/Abhoy_Mallik_CV.pdf
 
 ---
 
@@ -78,7 +78,7 @@ Newer browser features are **progressive enhancements**: older browsers still sh
 ## 4. Folder structure
 
 ```
-Abhoy84.github.io/
+Abhoy_Mallik_protfolio/
 ├─ index.html               All page content (text, projects, case studies, skills...)
 ├─ DOCUMENTATION.md         This file
 ├─ README.md                Short overview
@@ -147,7 +147,7 @@ The `<section class="cine" id="home">` at the top of `<body>` is the black landi
 - **The intro** (about 7.5 seconds) is one GSAP timeline in `js/cinematic.js`: glow → the **!** (its bar tips over and the letters of ABHOY tumble out in 3D) → ABHOY flips letter by letter into PORTFOLIO → the word settles low in the frame → particles burst out of it and float → they rush in and rebuild the portrait → the navigation fades in. The timings are in the `T` object at the top of the file.
 - **Particles and portrait** (`js/cine-particles.js`) are drawn with WebGL. The photo `assets/img/portrait.jpg` is shrunk with Canvas, its plain background is removed, and its brightness, edges and outline decide where each of the ~14,000 particles (7,000 on phones) sits and how bright it is, like a halftone print. The graphics card works out where every particle is at any moment, so the intro can be skipped or replayed without anything getting out of sync.
 - **No stutter on a first visit:** browsers prepare each new kind of drawing the first time it appears. So before the first beat, every beat is drawn once, invisibly (the "pre-roll"), and the intro starts when the page renders at full speed.
-- **When the intro plays:** only when the page opens at the top. It does **not** play when the link has a `#section`, when you go back/forward, when you reload further down the page, in recruiter mode, or when the visitor has "reduce motion" turned on (then the final hero shows immediately). Add `?intro=0` to the link to skip it, e.g. `https://abhoy84.github.io/?intro=0`.
+- **When the intro plays:** only when the page opens at the top. It does **not** play when the link has a `#section`, when you go back/forward, when you reload further down the page, in recruiter mode, or when the visitor has "reduce motion" turned on (then the final hero shows immediately). Add `?intro=0` to the link to skip it, e.g. `https://abhoy84.github.io/Abhoy_Mallik_protfolio/?intro=0`.
 - **Skipping:** any key, click, tap or scroll (or the "Skip intro" button) fast-forwards to the end in about half a second.
 - **Safety nets:** if GSAP or `cinematic.js` cannot load, the page never stays black: the final hero appears (after at most 4 seconds). If WebGL is not available, the intro still plays without particles. Without JavaScript the final hero shows straight away.
 - **The dock** hides while at least half of the landing hero is on screen (`data-cine-top` on `<html>`) and fades back in as you scroll down.
@@ -175,8 +175,8 @@ Alternative to Live Server: if Python is installed, `python -m http.server 5500`
 
 ```powershell
 cd $HOME\Documents
-git clone https://github.com/Abhoy84/Abhoy84.github.io.git
-cd Abhoy84.github.io
+git clone https://github.com/Abhoy84/Abhoy_Mallik_protfolio.git
+cd Abhoy_Mallik_protfolio
 ```
 
 ### Step 3: Set your name for commits (inside the project folder)
@@ -207,7 +207,7 @@ pull latest  →  run locally  →  edit  →  check in browser  →  commit  �
 
 **1. Open the project and get the latest version**
 ```powershell
-cd $HOME\Documents\abhoy84.github.io
+cd $HOME\Documents\Abhoy_Mallik_protfolio
 git pull
 code .
 ```
@@ -229,7 +229,7 @@ git commit -m "Describe what you changed"
 git push
 ```
 
-**5. Check the live site** after about a minute: https://abhoy84.github.io/
+**5. Check the live site** after about a minute: https://abhoy84.github.io/Abhoy_Mallik_protfolio/
 Press `Ctrl+F5` to bypass the browser cache.
 Build status: GitHub repo → **Actions** tab (or **Settings → Pages**).
 
