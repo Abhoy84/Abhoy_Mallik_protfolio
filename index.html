@@ -77,7 +77,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=5">
   <link rel="stylesheet" href="css/base.css?v=5">
   <link rel="stylesheet" href="css/platforms.css?v=5">
-  <link rel="stylesheet" href="css/sections.css?v=6">
+  <link rel="stylesheet" href="css/sections.css?v=7">
   <link rel="stylesheet" href="css/recruiter.css?v=5">
   <link rel="stylesheet" href="css/cinematic.css?v=7">
   <link rel="stylesheet" href="css/cinema.css?v=7">
@@ -88,6 +88,7 @@
   <script src="js/hot-reload.js?v=8" defer></script>
   <script src="js/main.js?v=5" defer></script>
   <script src="js/cinema.js?v=2" defer></script>
+  <script src="js/showcase.js?v=1" defer></script>
 </head>
 
 <body>
@@ -1361,59 +1362,50 @@
           </svg></button></form>
     </div>
     <div class="case__body">
-      <div class="shots" tabindex="0" role="region"
-        aria-label="Teacher Admin app screenshots. Scroll sideways to see more.">
-        <figure>
-          <img src="assets/img/teacher-admin/home.webp"
-            alt="Teacher Admin home with quick actions and the management hub" decoding="async" fetchpriority="low"
-            width="400" height="892">
-          <figcaption>Home &middot; management hub</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/add-student.webp"
-            alt="Enroll student form with student details and package selection" decoding="async" fetchpriority="low"
-            width="400" height="892">
-          <figcaption>Enroll student</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/scheduled-classes.webp"
-            alt="Scheduled live classes with today, upcoming and past tabs" decoding="async" fetchpriority="low"
-            width="400" height="892">
-          <figcaption>Scheduled classes</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/attendance.webp" alt="Student attendance tracker grouped by date"
-            decoding="async" fetchpriority="low" width="400" height="892">
-          <figcaption>Attendance</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/course-packages.webp"
-            alt="Catalog manager listing course packages with live, PDF and quiz counts" decoding="async"
-            fetchpriority="low" width="400" height="892">
-          <figcaption>Course packages</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/activation-reports.webp"
-            alt="Activation reports with total, active, inactive and free counts" decoding="async" fetchpriority="low"
-            width="400" height="892">
-          <figcaption>Activation reports</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/coupons.webp" alt="Coupons list with discount, usage and validity dates"
-            decoding="async" fetchpriority="low" width="400" height="892">
-          <figcaption>Coupons</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/support-tickets.webp"
-            alt="Support tickets with status filters, priority and franchise" decoding="async" fetchpriority="low"
-            width="400" height="892">
-          <figcaption>Support tickets</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/teacher-admin/profile.webp" alt="My account screen with dark mode and feature shortcuts"
-            decoding="async" fetchpriority="low" width="400" height="892">
-          <figcaption>My account</figcaption>
-        </figure>
+      <div class="showcase" data-showcase>
+        <div class="showcase__stage" role="group" aria-label="Teacher Admin screenshots">
+          <figure class="showcase__phone">
+            <img src="assets/img/teacher-admin/home.webp" alt="Teacher Admin home with quick actions and the management hub" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+          <figure class="showcase__phone">
+            <img src="assets/img/teacher-admin/scheduled-classes.webp" alt="Scheduled live classes with today, upcoming and past tabs" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+          <figure class="showcase__phone">
+            <img src="assets/img/teacher-admin/attendance.webp" alt="Student attendance tracker grouped by date" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+          <figure class="showcase__phone">
+            <img src="assets/img/teacher-admin/activation-reports.webp" alt="Activation reports with total, active, inactive and free counts" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+        </div>
+        <div class="showcase__panel">
+          <p class="showcase__eyebrow">Key features</p>
+          <ol class="showcase__list">
+          <li><button type="button" class="showcase__item" aria-pressed="true">
+              <span class="showcase__num" aria-hidden="true">01</span>
+              <span class="showcase__title">Management hub</span>
+              <span class="showcase__desc"><span>One home for managers and teachers: quick actions and every tool, shown by role.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          <li><button type="button" class="showcase__item" aria-pressed="false">
+              <span class="showcase__num" aria-hidden="true">02</span>
+              <span class="showcase__title">Live classes</span>
+              <span class="showcase__desc"><span>Schedule Zoom classes and follow today&rsquo;s, upcoming and past sessions in one list.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          <li><button type="button" class="showcase__item" aria-pressed="false">
+              <span class="showcase__num" aria-hidden="true">03</span>
+              <span class="showcase__title">Attendance</span>
+              <span class="showcase__desc"><span>Check-ins grouped by date, kept in sync across devices in real time with Firestore.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          <li><button type="button" class="showcase__item" aria-pressed="false">
+              <span class="showcase__num" aria-hidden="true">04</span>
+              <span class="showcase__title">Activation reports</span>
+              <span class="showcase__desc"><span>Total, active, inactive and free students at a glance, filtered by date range.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          </ol>
+        </div>
       </div>
       <ul class="badges" role="list" aria-label="Platforms">
         <li class="badge badge--ok">Android</li>
@@ -1630,41 +1622,50 @@
           </svg></button></form>
     </div>
     <div class="case__body">
-      <div class="shots" tabindex="0" role="region"
-        aria-label="Grahavani app screenshots. Scroll sideways to see more.">
-        <figure>
-          <img src="assets/img/grahavani/home-forecast.webp"
-            alt="Grahavani home screen with the Lagna, Moon and Sun signs and today's forecast" decoding="async"
-            fetchpriority="low" width="400" height="892">
-          <figcaption>Home &middot; daily forecast</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/grahavani/kundli-chart.webp"
-            alt="North Indian birth chart with planets, retrograde and exalted markers" decoding="async"
-            fetchpriority="low" width="400" height="892">
-          <figcaption>Kundli chart</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/grahavani/jyotish-guru.webp"
-            alt="Jyotish Guru AI astrologer answering a question about marriage timing" decoding="async"
-            fetchpriority="low" width="400" height="892">
-          <figcaption>Jyotish Guru (AI)</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/grahavani/panchang.webp" alt="Daily Panchang screen" decoding="async" fetchpriority="low"
-            width="400" height="892">
-          <figcaption>Panchang</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/grahavani/birth-details.webp" alt="Birth details form with offline place search"
-            decoding="async" fetchpriority="low" width="400" height="892">
-          <figcaption>Birth details</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/img/grahavani/more.webp" alt="More screen with tools and settings" decoding="async"
-            fetchpriority="low" width="400" height="892">
-          <figcaption>More</figcaption>
-        </figure>
+      <div class="showcase" data-showcase>
+        <div class="showcase__stage" role="group" aria-label="Grahavani screenshots">
+          <figure class="showcase__phone">
+            <img src="assets/img/grahavani/vaani-voice.webp" alt="Vaani, the AI Vedic astrologer, on a live voice call with captions, language and mic controls" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+          <figure class="showcase__phone">
+            <img src="assets/img/grahavani/jyotish-guru.webp" alt="Jyotish Guru AI astrologer answering a question about marriage timing" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+          <figure class="showcase__phone">
+            <img src="assets/img/grahavani/kundli-chart.webp" alt="North Indian birth chart with planets, retrograde and exalted markers" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+          <figure class="showcase__phone">
+            <img src="assets/img/grahavani/home-forecast.webp" alt="Grahavani home screen with the Lagna, Moon and Sun signs and today's forecast" width="400" height="892" decoding="async" fetchpriority="low">
+          </figure>
+        </div>
+        <div class="showcase__panel">
+          <p class="showcase__eyebrow">Key features</p>
+          <ol class="showcase__list">
+          <li><button type="button" class="showcase__item" aria-pressed="true">
+              <span class="showcase__num" aria-hidden="true">01</span>
+              <span class="showcase__title">Vaani &middot; AI voice astrologer</span>
+              <span class="showcase__desc"><span>A live voice call with an AI astrologer in a natural voice, with captions and automatic language. Talk any time to interrupt.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          <li><button type="button" class="showcase__item" aria-pressed="false">
+              <span class="showcase__num" aria-hidden="true">02</span>
+              <span class="showcase__title">Jyotish Guru &middot; AI chat</span>
+              <span class="showcase__desc"><span>Ask anything about your chart. Gemini replies stream in, and it sees only the calculated chart, never your name or birth details.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          <li><button type="button" class="showcase__item" aria-pressed="false">
+              <span class="showcase__num" aria-hidden="true">03</span>
+              <span class="showcase__title">Kundli charts</span>
+              <span class="showcase__desc"><span>North and South Indian charts drawn with custom painters: Lagna, Navamsa (D9) and Moon charts, worked out offline on the phone.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          <li><button type="button" class="showcase__item" aria-pressed="false">
+              <span class="showcase__num" aria-hidden="true">04</span>
+              <span class="showcase__title">Daily forecast</span>
+              <span class="showcase__desc"><span>Rule-based readings for Today, Week, Month and Year from Vedic transits, so the same chart always gives the same answer.</span></span>
+              <span class="showcase__bar" aria-hidden="true"></span>
+            </button></li>
+          </ol>
+        </div>
       </div>
       <ul class="badges" role="list" aria-label="Platforms">
         <li class="badge badge--ok">Android</li>

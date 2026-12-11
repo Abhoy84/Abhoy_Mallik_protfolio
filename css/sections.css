@@ -713,25 +713,120 @@
   .mock__window > .mock__shot { height: calc(100% - 22px); object-fit: cover; object-position: top left; }
   @media (max-width: 560px) { .mock__window { display: none; } .mock__window--wide { display: block; } }
 
-  /* Real app screenshots (swipeable row inside a case study) */
-  .shots {
-    display: flex; gap: .9rem; align-items: flex-start;
-    padding: 1.1rem;
+  /* Feature spotlight: key screens on a fanned phone stage, driven by a numbered feature list.
+     Without js/showcase.js (no .is-ready) the phones sit in a swipeable row and every description shows. */
+  .showcase {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: radial-gradient(circle at 1px 1px, rgb(127 127 127 / .2) 1px, transparent 0) 0 0 / 16px 16px, var(--surface-2);
-    overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
+    background:
+      radial-gradient(circle at 1px 1px, rgb(255 255 255 / .07) 1px, transparent 0) 0 0 / 22px 22px,
+      linear-gradient(160deg, rgb(255 255 255 / .04), transparent 55%),
+      var(--surface-2);
   }
-  .shots figure { flex: none; width: clamp(150px, 38vw, 200px); margin: 0; scroll-snap-align: center; }
-  .shots img {
-    display: block; width: 100%; height: auto;
-    aspect-ratio: 400 / 892;
-    border: 5px solid #111; border-radius: 20px;
-    background: var(--surface-solid);
-    box-shadow: var(--shadow-sm);
+  /* the app's own colours glow behind the phones */
+  .showcase::before {
+    content: ""; position: absolute; z-index: -1;
+    left: 6%; top: 50%; width: min(46%, 380px); aspect-ratio: 1; translate: 0 -50%;
+    border-radius: 50%; background: var(--app); filter: blur(70px); opacity: .42;
   }
-  .shots figcaption { margin-top: .45rem; text-align: center; font-size: .75rem; color: var(--muted); }
+  .showcase__stage {
+    --pw: clamp(148px, 19vw, 186px);
+    position: relative;
+    display: flex; gap: 1rem; padding: .5rem;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin;
+  }
+  .showcase__phone {
+    position: relative; flex: none; margin: 0;
+    width: var(--pw); aspect-ratio: 400 / 796;
+    border: 6px solid #08080a; border-radius: 30px;
+    overflow: hidden; background: #000;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 30px 60px -25px rgb(0 0 0 / .9);
+    scroll-snap-align: center;
+  }
+  /* the screenshots include the phone's status and gesture bars; the 400:796 frame trims them off */
+  .showcase__phone img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .showcase__phone::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(115deg, rgb(255 255 255 / .16), transparent 30%);
+  }
+
+  .showcase.is-ready .showcase__stage {
+    display: block; overflow: visible; padding: 0;
+    height: calc(var(--pw) * 1.99 + 3.5rem);
+    perspective: 1200px; touch-action: pan-y;
+  }
+  /* orbit rings behind the stage */
+  .showcase.is-ready .showcase__stage::before {
+    content: ""; position: absolute; z-index: -1; left: 50%; top: 50%;
+    width: calc(var(--pw) * 2.6); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+    background: repeating-radial-gradient(circle, transparent 0 34px, rgb(255 255 255 / .07) 35px 36px);
+    -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%);
+  }
+  .showcase.is-ready .showcase__phone {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+    transform: translateX(calc(var(--o, 0) * 64%)) translateZ(calc(var(--ao, 0) * -140px)) rotateY(calc(var(--o, 0) * -24deg));
+    z-index: calc(10 - var(--ao, 0));
+    filter: brightness(calc(1 - var(--ao, 0) * .5)) saturate(calc(1 - var(--ao, 0) * .4));
+    cursor: pointer;
+    transition: transform .8s var(--ease-out), filter .8s, opacity .5s, box-shadow .8s;
+  }
+  .showcase.is-ready .showcase__phone.is-far { opacity: 0; pointer-events: none; }
+  .showcase.is-ready .showcase__phone.is-active {
+    cursor: default;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .24), 0 40px 80px -30px #000, 0 0 80px -24px rgb(255 255 255 / .35);
+  }
+
+  .showcase__eyebrow {
+    margin-bottom: .6rem; padding-left: 1rem;
+    font-size: .72rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--faint);
+  }
+  .showcase__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+  .showcase__item {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: auto 1fr; column-gap: .9rem; align-items: baseline;
+    width: 100%; padding: .8rem 1rem;
+    font: inherit; text-align: left; color: var(--muted);
+    background: transparent; border: 1px solid transparent; border-radius: 12px;
+    cursor: pointer;
+    transition: color .3s, background-color .3s, border-color .3s;
+  }
+  .showcase__item:hover { color: var(--text); background: rgb(255 255 255 / .03); }
+  .showcase__item[aria-pressed="true"] { color: var(--text); background: rgb(255 255 255 / .055); border-color: rgb(255 255 255 / .12); }
+  .showcase__num {
+    grid-row: span 2;
+    font: 600 .78rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em;
+    color: var(--faint);
+  }
+  .showcase__item[aria-pressed="true"] .showcase__num {
+    background: var(--app); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .showcase__title { font-size: .98rem; font-weight: 650; }
+  .showcase__desc { display: grid; grid-template-rows: 1fr; font-size: .86rem; line-height: 1.55; color: var(--muted); }
+  .showcase__desc > span { overflow: hidden; padding-top: .3rem; }
+  .showcase.is-ready .showcase__desc { grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease-out); }
+  .showcase.is-ready .showcase__desc > span { padding-top: 0; transition: padding-top .45s var(--ease-out); }
+  .showcase.is-ready .showcase__item[aria-pressed="true"] .showcase__desc { grid-template-rows: 1fr; }
+  .showcase.is-ready .showcase__item[aria-pressed="true"] .showcase__desc > span { padding-top: .3rem; }
+  /* progress line: when it fills, js/showcase.js moves to the next feature; hovering pauses it */
+  .showcase__bar {
+    position: absolute; left: 1rem; right: 1rem; bottom: 0; height: 2px; border-radius: 2px;
+    background: var(--app); transform: scaleX(0); transform-origin: left;
+  }
+  .showcase.is-playing .showcase__item[aria-pressed="true"] .showcase__bar { animation: showcase-fill 6s linear forwards; }
+  .showcase.is-playing:hover .showcase__bar { animation-play-state: paused; }
+  @keyframes showcase-fill { to { transform: scaleX(1); } }
+
+  @media (max-width: 720px) {
+    .showcase { grid-template-columns: 1fr; }
+    .showcase::before { left: 50%; top: 30%; width: 70%; translate: -50% -50%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .showcase.is-ready .showcase__phone, .showcase.is-ready .showcase__desc, .showcase.is-ready .showcase__desc > span { transition: none; }
+  }
 
   /* Single wide showcase image (desktop apps) */
   .shot-wide { margin: 0; padding: clamp(.5rem, 2vw, 1rem); border-radius: var(--radius-sm); background: var(--surface-2); }

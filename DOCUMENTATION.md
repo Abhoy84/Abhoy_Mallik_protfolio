@@ -97,6 +97,7 @@ Abhoy_Mallik_protfolio/
 │  ├─ main.js               Recruiter mode, dialogs, active dock item,
 │  │                        counters, frame chart, FPS meter, carousel, contact form
 │  ├─ cinema.js             Cinema effects: letter-by-letter headings, cursor light, card tilt
+│  ├─ showcase.js           Case-study feature spotlight (fanned phones + feature list)
 │  ├─ cinematic.js          Landing intro timeline (GSAP), skip, phone menu, mouse
 │  ├─ cine-particles.js     WebGL particles and the particle portrait (photo sampling)
 │  └─ vendor/gsap.min.js    GSAP 3.15.1 animation library (do not edit)
@@ -255,13 +256,10 @@ Animated result numbers use `data-count`, e.g. `<p class="stat__num" data-count=
 
 ### Add real screenshots
 
-1. Save images as **WebP** (use https://squoosh.app) in `assets/img/`, e.g. `dth-phone.webp`.
-2. In the case study, replace the `<div class="mock" aria-hidden="true">…</div>` block with:
-   ```html
-   <img src="assets/img/dth-phone.webp" alt="DTH LMS Pro course list on Android" loading="lazy" width="390" height="844">
-   ```
-
-3. Always write a meaningful `alt` text.
+1. Save images as **WebP** (use https://squoosh.app) in `assets/img/<app>/`. Phone screenshots should be 400 × 892, status and gesture bars included: the frame trims them off.
+2. **Phone apps with several key features:** use the feature spotlight (see the Grahavani case study). Each feature is one `<figure class="showcase__phone">` in `.showcase__stage` plus one `<li>` in `.showcase__list`, in the same order. Keep it to 3–5 of the most important features; `js/showcase.js` fans the phones and moves through the list by itself.
+3. **One phone + one desktop shot:** put `<img class="mock__shot">` inside the `.mock__phone` and `.mock__window` frames (see the DTH LMS Pro case study).
+4. Always write a meaningful `alt` text.
 
 ### Add a Play Store / App Store link
 In the case study there is a commented-out link (search for `TODO: add the Play Store link`). Remove the `<!--` and `-->` around it and paste the real URL.
