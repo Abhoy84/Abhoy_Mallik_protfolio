@@ -401,6 +401,7 @@
     const frames = (n) => new Promise((r) => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
     const live = () => tl === t && !introDone && !held;
     cine.classList.add('cine--preroll');
+    document.dispatchEvent(new Event('cases:warm')); // js/main.js draws the case studies once too
     let chain = Promise.resolve();
     PREROLL.forEach((s) => {
       chain = chain.then(() => { if (live()) { t.time(s, true); syncView(s); } return frames(2); });

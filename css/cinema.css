@@ -465,18 +465,18 @@
         radial-gradient(1px 1px at 90% 58%, rgb(255 255 255 / .45), transparent),
         radial-gradient(60% 55% at 50% 50%, rgb(0 0 0 / .55), rgb(0 0 0 / .94) 75%),
         var(--app, #000);
-      -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
       opacity: 0;
       transition: opacity .45s, overlay .45s allow-discrete, display .45s allow-discrete;
     }
     .case[open]::backdrop { opacity: 1; }
     @starting-style { .case[open]::backdrop { opacity: 0; } }
 
-    .case__head { background: rgb(11 12 16 / .82); isolation: isolate; overflow: hidden; }
+    .case__head { background: rgb(11 12 16 / .95); -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; overflow: hidden; }
     /* app-coloured light behind the title, and an accent line under the header */
     .case__head::before {
       content: ""; position: absolute; z-index: -1; left: -4%; top: -120%; width: 46%; height: 300%;
-      background: var(--app); filter: blur(60px); opacity: .32; pointer-events: none;
+      background: var(--app); opacity: .4; pointer-events: none;
+      -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent);
     }
     .case__head::after {
       content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
@@ -487,33 +487,24 @@
     }
     .case__results div { box-shadow: none; }
 
+    /* Only transform and opacity animate here, so the GPU does the work: no filters, clip-paths or backdrop blur */
     @media (prefers-reduced-motion: no-preference) {
-      .case[open] { animation: case-open .9s cubic-bezier(.2, .9, .1, 1) backwards; }
-      /* one light sweep across the frame, and a glint running round its edge */
+      .case[open] { animation: case-open .6s cubic-bezier(.16, 1, .3, 1) backwards; }
+      /* one light sweep across the frame */
       .case[open]::after {
         content: ""; position: absolute; inset: 0 auto 0 0; z-index: 5; width: 45%; pointer-events: none;
-        background: linear-gradient(100deg, transparent, rgb(255 255 255 / .1) 45%, rgb(255 255 255 / .02) 60%, transparent);
-        animation: case-sweep 1.3s .35s cubic-bezier(.4, 0, .2, 1) both;
+        background: linear-gradient(100deg, transparent, rgb(255 255 255 / .09) 45%, rgb(255 255 255 / .02) 60%, transparent);
+        animation: case-sweep .9s .2s cubic-bezier(.4, 0, .2, 1) both;
       }
-      .case[open]::before {
-        content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
-        border-radius: inherit; padding: 1px;
-        background: conic-gradient(from var(--angle), transparent 0 62%, rgb(255 255 255 / .85) 76%, transparent 90%);
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-        animation: case-edge 1.6s .25s ease-out both;
-      }
-      .case[open] .case__head::after { animation: case-line 1s .35s cubic-bezier(.2, .9, .1, 1) both; }
-      .case[open] .case__head .app-icon { animation: case-icon .8s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
-      .case[open] .case__head > div, .case[open] .case__head form { animation: case-rise .8s .42s cubic-bezier(.2, .9, .1, 1) both; }
-      .case[open] .case__body > * { animation: case-rise .8s cubic-bezier(.2, .9, .1, 1) both; animation-delay: .95s; }
-      .case[open] .case__body > :nth-child(1) { animation-delay: .5s; }
-      .case[open] .case__body > :nth-child(2) { animation-delay: .58s; }
-      .case[open] .case__body > :nth-child(3) { animation-delay: .66s; }
-      .case[open] .case__body > :nth-child(4) { animation-delay: .74s; }
-      .case[open] .case__body > :nth-child(5) { animation-delay: .8s; }
-      .case[open] .case__body > :nth-child(6) { animation-delay: .86s; }
-      .case[open] .case__body > :nth-child(7) { animation-delay: .9s; }
+      .case[open] .case__head::after { animation: case-line .7s .2s cubic-bezier(.16, 1, .3, 1) both; }
+      .case[open] .case__head .app-icon { animation: case-icon .6s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+      .case[open] .case__head > div, .case[open] .case__head form { animation: case-rise .5s .2s cubic-bezier(.16, 1, .3, 1) both; }
+      .case[open] .case__body > * { animation: case-rise .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: .5s; }
+      .case[open] .case__body > :nth-child(1) { animation-delay: .25s; }
+      .case[open] .case__body > :nth-child(2) { animation-delay: .3s; }
+      .case[open] .case__body > :nth-child(3) { animation-delay: .35s; }
+      .case[open] .case__body > :nth-child(4) { animation-delay: .4s; }
+      .case[open] .case__body > :nth-child(5) { animation-delay: .45s; }
     }
 
     /* ===== Scroll-driven reveals (the site already used this engine) ===== */
@@ -537,13 +528,24 @@
 
 @layer sections {
   @keyframes case-open {
-    0% { opacity: 0; scale: .35; clip-path: inset(46% 8% 46% 8% round 24px); filter: blur(14px) brightness(1.8); }
-    45% { opacity: 1; clip-path: inset(12% 0 12% 0 round 24px); filter: blur(2px) brightness(1.15); }
-    100% { opacity: 1; scale: 1; clip-path: inset(-200px); filter: none; }
+    from { opacity: 0; scale: .55; }
+    40% { opacity: 1; }
+    to { opacity: 1; scale: 1; }
   }
   @keyframes case-sweep { from { translate: -110% 0; opacity: 1; } 80% { opacity: 1; } to { translate: 260% 0; opacity: 0; } }
-  @keyframes case-edge { from { --angle: 0deg; opacity: 1; } 75% { opacity: 1; } to { --angle: 360deg; opacity: 0; } }
   @keyframes case-line { from { scale: 0 1; opacity: 0; } to { scale: 1 1; opacity: 1; } }
   @keyframes case-icon { from { scale: .2; rotate: -25deg; opacity: 0; } to { scale: 1; rotate: 0deg; opacity: 1; } }
-  @keyframes case-rise { from { opacity: 0; translate: 0 22px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: none; } }
+  @keyframes case-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+}
+
+/* Shader warm-up (js/main.js warmCases): every case study drawn for a few frames at 1% opacity */
+html.cases-warm dialog.case:not([open]) {
+  display: block !important; opacity: .01 !important; scale: 1 !important;
+  transition: none !important; pointer-events: none !important; z-index: 2147483000;
+}
+
+/* While a case study is open the page behind it is hidden, so its looping animations stop drawing */
+html[data-case-open]::before, html[data-case-open] body::after,
+html[data-case-open] body > :not(dialog), html[data-case-open] body > :not(dialog) * {
+  animation-play-state: paused !important;
 }

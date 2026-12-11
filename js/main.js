@@ -39,6 +39,7 @@
     btn.addEventListener('click', () => {
       const dialog = document.getElementById(btn.dataset.open);
       if (!dialog) return;
+      root.setAttribute('data-case-open', '');
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
       // the dialog grows out of (and shrinks back into) the button that opened it
@@ -51,6 +52,38 @@
   $$('dialog.case').forEach((dialog) => {
     // Close when clicking the dimmed backdrop
     dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => root.removeAttribute('data-case-open'));
+  });
+  // Chrome compiles GPU shaders the first time each kind of drawing appears, which stalled the first
+  // opening of a case study. Drawing them all once at 1% opacity beforehand (.cases-warm) avoids that.
+  // The intro's pre-roll does it on a black screen; otherwise it happens on the first hover or focus.
+  function warmCases() {
+    if (root.dataset.casesWarm) return;
+    root.dataset.casesWarm = 'running';
+    root.classList.add('cases-warm');
+    let n = 3;
+    const step = () => {
+      if (--n > 0) { requestAnimationFrame(step); return; }
+      root.classList.remove('cases-warm');
+      root.dataset.casesWarm = 'done';
+    };
+    requestAnimationFrame(step);
+  }
+  document.addEventListener('cases:warm', warmCases);
+  if (root.getAttribute('data-intro') !== 'play') {
+    const idle = () => (window.requestIdleCallback ? requestIdleCallback(warmCases, { timeout: 1500 }) : setTimeout(warmCases, 300));
+    if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
+  }
+  // Decode a case study's screenshots as soon as the pointer or focus reaches its button,
+  // so the opening animation does not stall on image decoding
+  $$('[data-open]').forEach((btn) => {
+    const warm = () => {
+      const dialog = document.getElementById(btn.dataset.open);
+      if (dialog) dialog.querySelectorAll('img').forEach((img) => img.decode().catch(() => {}));
+      warmCases();
+    };
+    btn.addEventListener('pointerenter', warm, { once: true });
+    btn.addEventListener('focus', warm, { once: true });
   });
 
   /* ---------- Active section in the dock ---------- */
