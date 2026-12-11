@@ -41,6 +41,11 @@
       if (!dialog) return;
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      // the dialog grows out of (and shrinks back into) the button that opened it
+      const from = btn.getBoundingClientRect();
+      const box = dialog.getBoundingClientRect();
+      dialog.style.setProperty('--ox', `${from.left + from.width / 2 - box.left}px`);
+      dialog.style.setProperty('--oy', `${from.top + from.height / 2 - box.top}px`);
     });
   });
   $$('dialog.case').forEach((dialog) => {
