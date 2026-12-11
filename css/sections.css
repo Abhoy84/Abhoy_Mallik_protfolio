@@ -708,6 +708,9 @@
   .mock__chart { height: 70px; margin: 8px 10px; border-radius: 8px; background: linear-gradient(to top, color-mix(in srgb, var(--accent-text) 25%, transparent), transparent), var(--surface-2); clip-path: polygon(0 100%, 0 70%, 15% 55%, 30% 62%, 48% 30%, 62% 42%, 80% 15%, 100% 25%, 100% 100%); }
   .mock__otp { display: flex; gap: 6px; justify-content: center; margin: 22px 8px 12px; }
   .mock__otp b { width: 22px; height: 28px; border-radius: 6px; border: 2px solid var(--border); }
+  .mock__phone--shot { height: auto; }
+  .mock__shot { display: block; width: 100%; height: auto; }
+  .mock__window > .mock__shot { height: calc(100% - 22px); object-fit: cover; object-position: top left; }
   @media (max-width: 560px) { .mock__window { display: none; } .mock__window--wide { display: block; } }
 
   /* Real app screenshots (swipeable row inside a case study) */

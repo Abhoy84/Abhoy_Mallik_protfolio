@@ -77,7 +77,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=5">
   <link rel="stylesheet" href="css/base.css?v=5">
   <link rel="stylesheet" href="css/platforms.css?v=5">
-  <link rel="stylesheet" href="css/sections.css?v=5">
+  <link rel="stylesheet" href="css/sections.css?v=6">
   <link rel="stylesheet" href="css/recruiter.css?v=5">
   <link rel="stylesheet" href="css/cinematic.css?v=7">
   <link rel="stylesheet" href="css/cinema.css?v=7">
@@ -1281,8 +1281,6 @@
   </div>
 
   <!-- ============ Case study dialogs ============ -->
-  <!-- TODO: replace the .mock blocks with real screenshots, e.g.
-     <img src="assets/img/dth-phone.webp" alt="DTH LMS Pro course list on Android" loading="lazy" width="390" height="844"> -->
   <dialog class="case" id="case-dth" aria-labelledby="case-dth-title"
     style="--app: linear-gradient(135deg,#0175C2,#13B9A5)">
     <div class="case__head">
@@ -1297,19 +1295,15 @@
           </svg></button></form>
     </div>
     <div class="case__body">
-      <div class="mock" aria-hidden="true">
-        <div class="mock__phone">
-          <div class="mock__appbar">DTH LMS Pro</div>
-          <div class="mock__video"></div><i></i><i></i><i class="short"></i><i></i>
+      <div class="mock">
+        <div class="mock__phone mock__phone--shot">
+          <img class="mock__shot" src="assets/img/dth-lms/phone.webp" width="390" height="791" loading="lazy" decoding="async"
+            alt="DTH LMS Pro Android app (Peaks2Tails brand): home screen with course banner, learning progress and stats">
         </div>
         <div class="mock__window">
-          <div class="mock__titlebar"><span class="lights"><i></i><i></i><i></i></span></div>
-          <div class="mock__desk">
-            <div class="mock__side"><i></i><i></i><i></i><i></i></div>
-            <div class="mock__main">
-              <div class="mock__video"></div><i></i><i class="short"></i>
-            </div>
-          </div>
+          <div class="mock__titlebar" aria-hidden="true"><span class="lights"><i></i><i></i><i></i></span></div>
+          <img class="mock__shot" src="assets/img/dth-lms/desktop.webp" width="1000" height="625" loading="lazy" decoding="async"
+            alt="DTH LMS Pro desktop app (Peaks2Tails brand): dashboard with course list sidebar, banner and learning progress">
         </div>
       </div>
       <ul class="badges" role="list" aria-label="Platforms">
